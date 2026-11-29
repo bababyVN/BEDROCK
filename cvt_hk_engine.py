@@ -704,6 +704,7 @@ def _sim_cvt_unified_core(
     start_idx: int,
     use_flows: bool,
     cash_flows: np.ndarray,
+    open_only_rebal: bool = False,
 ):
     n = o_p.shape[0]
     eq_c = np.empty(n, np.float64)
@@ -848,26 +849,27 @@ def _sim_cvt_unified_core(
                 qty_p = 0.0
                 qty_r = 0.0
                 break
-            wn = (qty_p * p) / eq
-            if wn > tw + ebp:
-                ex = min(qty_p * p, qty_p * p - tw * eq)
-                if ex >= 25.0:
-                    qty_p -= ex / p
-                    fee_usd = ex * fee_rate
-                    usdt += ex - fee_usd
-                    total_fees += fee_usd
-                    trades += 1
-            elif wn < tw - ebp:
-                max_buy = max_cap * eq - qty_p * p
-                nd = min(tw * eq - qty_p * p, max_buy)
-                if max_cap <= 1.0001:
-                    nd = min(nd, usdt)
-                if nd >= 25.0:
-                    fee_usd = nd * fee_rate
-                    qty_p += (nd - fee_usd) / p
-                    usdt -= nd
-                    total_fees += fee_usd
-                    trades += 1
+            if (not open_only_rebal) or s == 0:
+                wn = (qty_p * p) / eq
+                if wn > tw + ebp:
+                    ex = min(qty_p * p, qty_p * p - tw * eq)
+                    if ex >= 25.0:
+                        qty_p -= ex / p
+                        fee_usd = ex * fee_rate
+                        usdt += ex - fee_usd
+                        total_fees += fee_usd
+                        trades += 1
+                elif wn < tw - ebp:
+                    max_buy = max_cap * eq - qty_p * p
+                    nd = min(tw * eq - qty_p * p, max_buy)
+                    if max_cap <= 1.0001:
+                        nd = min(nd, usdt)
+                    if nd >= 25.0:
+                        fee_usd = nd * fee_rate
+                        qty_p += (nd - fee_usd) / p
+                        usdt -= nd
+                        total_fees += fee_usd
+                        trades += 1
 
         eq_c[i] = max(0.0, usdt + qty_p * cc + (qty_r * c_r[i] if enable_reserve else 0.0))
 
@@ -907,6 +909,7 @@ def _sim_cvt_unified(
     maint_ml: float,
     cap: float,
     start_idx: int = 0,
+    open_only_rebal: bool = False,
 ):
     return _sim_cvt_unified_core(
         ts_ms, o_p, h_p, l_p, c_p, tw_p_spot, eb_p, sch_p, te_p, pl_p, d_ratio_p,
@@ -914,7 +917,7 @@ def _sim_cvt_unified(
         enable_reserve, o_r, c_r, tw_r_spot, eb_r, reserve_valid,
         enable_turbo, max_leverage, use_cushion_pyramid,
         epc_cash, epc_stake_p, epc_stake_r, fee_rate, maint_ml, cap, start_idx,
-        False, np.empty(0, np.float64),
+        False, np.empty(0, np.float64), open_only_rebal,
     )
 
 
@@ -1045,7 +1048,7 @@ def run_cvt_backtest(
         cfg.cash_earn_apy / candles_yr,
         cfg.staking_apy / candles_yr,
         0.0,
-        cfg.fee_rate, cfg.maint_ml, initial_capital, s0,
+        cfg.fee_rate, cfg.maint_ml, initial_capital, s0, cfg.candles_per_day <= 2.0,
     )
     yrs = (feat["timestamp"].iloc[-1] - feat["timestamp"].iloc[s0]).total_seconds() / (365.25 * 86400.0)
     label = bedrock_variant_name(cfg, force_reserve=False)
@@ -1128,7 +1131,7 @@ def run_cvt_rs_backtest(
         cfg.cash_earn_apy / candles_yr,
         cfg.staking_apy / candles_yr,
         cfg.reserve_staking_apy / candles_yr,
-        cfg.fee_rate, cfg.maint_ml, initial_capital, s0,
+        cfg.fee_rate, cfg.maint_ml, initial_capital, s0, cfg.candles_per_day <= 2.0,
     )
     yrs = (feat_p["timestamp"].iloc[-1] - feat_p["timestamp"].iloc[s0]).total_seconds() / (365.25 * 86400.0)
     label = bedrock_variant_name(cfg, force_reserve=True)
@@ -1349,7 +1352,7 @@ def run_bedrock_dca_backtest(
         cfg.staking_apy / candles_yr,
         cfg.reserve_staking_apy / candles_yr,
         cfg.fee_rate, cfg.maint_ml, float(initial_capital), s0,
-        use_flows, flows,
+        use_flows, flows, cfg.candles_per_day <= 2.0,
     )
 
     # Exact DCA Buy & Hold benchmark on identical deposit schedule

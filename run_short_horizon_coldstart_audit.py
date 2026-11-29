@@ -25,51 +25,7 @@ from cvt_hk_engine import (
     run_cvt_backtest,
     run_cvt_rs_backtest,
 )
-from run_random_horizon_and_exotic_audit import fetch_cs2_skin_1d, fetch_yahoo_robust, resample_to_1d
-
-DATA_DIR = Path(__file__).resolve().parent / "data"
-
-
-def load_all_49_assets() -> tuple[list[tuple[str, pd.DataFrame, str, float]], pd.DataFrame]:
-    universe: list[tuple[str, pd.DataFrame, str, float]] = []
-    for sym, key, cat in [
-        ("btcusdt", "BTC", "Crypto"), ("ethusdt", "ETH", "Crypto"), ("solusdt", "SOL", "Crypto"),
-        ("adausdt", "ADA", "Crypto"), ("dotusdt", "DOT", "Crypto"),
-        ("dogeusdt", "DOGE", "Meme"), ("pepeusdt", "PEPE", "Meme"),
-        ("paxgusdt", "PAXG", "Commodity"),
-    ]:
-        universe.append((key, resample_to_1d(pd.read_parquet(DATA_DIR / f"{sym}_5m_full.parquet")), cat, 365.0))
-
-    for tk, cat, tdy in [
-        ("XRP-USD", "Crypto", 365.0), ("BNB-USD", "Crypto", 365.0), ("AVAX-USD", "Crypto", 365.0), ("LINK-USD", "Crypto", 365.0),
-        ("SHIB-USD", "Meme", 365.0), ("FLOKI-USD", "Meme", 365.0), ("BONK-USD", "Meme", 365.0), ("WIF-USD", "Meme", 365.0),
-        ("SPY", "Index", 252.0), ("QQQ", "Index", 252.0), ("IWM", "Index", 252.0),
-        ("TLT", "Bond", 252.0), ("SLV", "Commodity", 252.0), ("USO", "Commodity", 252.0),
-        ("NVDA", "Stock", 252.0), ("TSLA", "Stock", 252.0), ("AAPL", "Stock", 252.0),
-        ("MSFT", "Stock", 252.0), ("META", "Stock", 252.0), ("BABA", "Stock", 252.0),
-        ("PLUG", "PennyStock", 252.0), ("LCID", "PennyStock", 252.0), ("NIO", "PennyStock", 252.0),
-        ("AMC", "PennyStock", 252.0), ("SNDL", "PennyStock", 252.0), ("SOFI", "PennyStock", 252.0),
-        ("RIOT", "PennyStock", 252.0), ("MARA", "PennyStock", 252.0), ("GME", "PennyStock", 252.0),
-        ("APE-USD", "NFT_Web3", 365.0), ("BLUR-USD", "NFT_Web3", 365.0), ("AXS-USD", "NFT_Web3", 365.0),
-        ("SAND-USD", "NFT_Web3", 365.0), ("MANA-USD", "NFT_Web3", 365.0), ("RBLX", "NFT_Web3", 252.0), ("TTWO", "NFT_Web3", 252.0),
-    ]:
-        df = fetch_yahoo_robust(tk, "10y")
-        if df is not None:
-            universe.append((tk.replace("-USD", ""), resample_to_1d(df), cat, tdy))
-
-    for fname, alias in [
-        ("AK-47__Redline_(Field-Tested).csv", "CS2_AK_Redline"),
-        ("AK-47__Asiimov_(Field-Tested).csv", "CS2_AK_Asiimov"),
-        ("AWP__Fever_Dream_(Factory_New).csv", "CS2_AWP_Fever"),
-        ("Glove_Case.csv", "CS2_GloveCase"),
-        ("2020_RMR_Legends.csv", "CS2_RMR2020"),
-    ]:
-        df = fetch_cs2_skin_1d(fname, alias)
-        if df is not None:
-            universe.append((alias, df, "CS2_Skin", 365.0))
-
-    gold_df = [u[1] for u in universe if u[0] == "PAXG"][0]
-    return universe, gold_df
+from market_utils import load_all_49_assets
 
 
 def _max_dd_pct(eq: np.ndarray) -> float:

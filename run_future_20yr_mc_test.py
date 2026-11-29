@@ -150,6 +150,7 @@ def main() -> None:
 
     print(f"=== 20-YEAR UNSEEN FUTURE MONTE CARLO STRESS TEST (300 WORLDS x 7,300 DAYS) ===")
     print(f"{'Future Regime (N=50)':<30} {'Model':<14} {'GeoMean':>8} {'Median':>8} {'P10':>7} {'P90':>8} {'AvgDD':>7} {'Profit(>1x)':>12} {'>Hold':>10} {'Liq':>4}")
+    mc_csv_rows = []
 
     for w_name, count, gen_fn in worlds:
         hold_m, b_m, mx_m, au_m = [], [], [], []
@@ -195,7 +196,15 @@ def main() -> None:
                 f"{w_name:<30} {mname:<14} {geo:>7.2f}x {med:>7.2f}x {p10:>6.2f}x {p90:>7.2f}x "
                 f"{mdd:>6.1f}% {win1:>3}/{count}({100*win1/count:>4.0f}%) {beat:>3}/{count:<5} {liq_tot[mname]:>4}"
             )
+            mc_csv_rows.append({
+                "FutureRegime": w_name, "Model": mname, "N": count,
+                "GeoMean": round(geo, 3), "Median": round(med, 3),
+                "P10": round(p10, 3), "P90": round(p90, 3),
+                "AvgMaxDD%": round(mdd, 1), "ProfitPct": round(100.0 * win1 / count, 1),
+                "BeatHold": beat,
+            })
 
+    pd.DataFrame(mc_csv_rows).to_csv(Path(__file__).resolve().parent / "paper" / "results" / "future_20yr_montecarlo_summary.csv", index=False)
     print(f"\nDone in {time.perf_counter() - t0:.2f}s")
 
 

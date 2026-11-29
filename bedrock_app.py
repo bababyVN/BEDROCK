@@ -20,9 +20,7 @@ import streamlit as st
 
 from asset_universe import CURATED_CATALOG, fetch_custom_yahoo, load_asset_ohlcv
 from cvt_hk_engine import BedrockConfig, run_bedrock_dca_backtest
-from run_all_mirrors_unified import stitch_mirror
-from run_mountain_vs_valley_all49 import make_valley_mirror
-from run_symmetry_audit import invert_ohlcv
+from market_utils import invert_ohlcv, make_valley_mirror, stitch_mirror
 
 st.set_page_config(
     page_title="BEDROCK Wealth Simulator — Realtime DCA & Regime Engine",

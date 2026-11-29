@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from run_random_horizon_and_exotic_audit import fetch_cs2_skin_1d, fetch_yahoo_robust, resample_to_1d
+from market_utils import fetch_cs2_skin_1d, fetch_yahoo_robust, resample_to_1d
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"

@@ -1,25 +1,25 @@
 FutureRegime,Model,N,GeoMean,Median,P10,P90,AvgMaxDD%,ProfitPct,BeatHold
 "1. ZeroDrift_RW (20y, mu=0%)",Hold,50,0.963,1.236,0.026,23.309,92.3,52.0,0
-"1. ZeroDrift_RW (20y, mu=0%)",BEDROCK,50,4.091,3.809,0.741,32.925,64.2,86.0,37
-"1. ZeroDrift_RW (20y, mu=0%)",BEDROCK_MX,50,3.956,3.593,0.702,32.383,64.6,86.0,36
-"1. ZeroDrift_RW (20y, mu=0%)",BEDROCK_Aurum,50,4.141,4.076,0.791,31.932,65.3,84.0,38
+"1. ZeroDrift_RW (20y, mu=0%)",BEDROCK,50,2.642,2.66,0.578,14.692,67.4,72.0,34
+"1. ZeroDrift_RW (20y, mu=0%)",BEDROCK_MX,50,2.581,2.628,0.548,14.188,67.9,76.0,32
+"1. ZeroDrift_RW (20y, mu=0%)",BEDROCK_Aurum,50,2.781,3.01,0.572,15.763,68.1,78.0,33
 "2. Flat_OU_Chop (20y, range)",Hold,50,0.981,0.984,0.82,1.167,56.6,38.0,0
-"2. Flat_OU_Chop (20y, range)",BEDROCK,50,0.204,0.21,0.106,0.491,82.6,0.0,0
-"2. Flat_OU_Chop (20y, range)",BEDROCK_MX,50,0.203,0.209,0.106,0.49,82.6,0.0,0
-"2. Flat_OU_Chop (20y, range)",BEDROCK_Aurum,50,0.198,0.193,0.095,0.383,83.3,2.0,1
+"2. Flat_OU_Chop (20y, range)",BEDROCK,50,0.158,0.164,0.076,0.392,84.9,0.0,0
+"2. Flat_OU_Chop (20y, range)",BEDROCK_MX,50,0.157,0.164,0.076,0.392,84.9,0.0,0
+"2. Flat_OU_Chop (20y, range)",BEDROCK_Aurum,50,0.157,0.168,0.063,0.338,85.3,2.0,1
 3. Markov_BullBear+Jumps(20y),Hold,50,0.0,0.0,0.0,0.001,100.0,0.0,0
-3. Markov_BullBear+Jumps(20y),BEDROCK,50,0.223,0.222,0.047,0.854,87.2,8.0,50
-3. Markov_BullBear+Jumps(20y),BEDROCK_MX,50,0.218,0.221,0.046,0.877,87.5,8.0,50
-3. Markov_BullBear+Jumps(20y),BEDROCK_Aurum,50,0.234,0.269,0.042,0.915,87.3,8.0,50
+3. Markov_BullBear+Jumps(20y),BEDROCK,50,0.167,0.169,0.036,0.618,89.2,4.0,50
+3. Markov_BullBear+Jumps(20y),BEDROCK_MX,50,0.165,0.167,0.036,0.653,89.5,4.0,50
+3. Markov_BullBear+Jumps(20y),BEDROCK_Aurum,50,0.18,0.202,0.033,0.702,89.3,6.0,50
 "4. Lost_Decade_Bear (20y,-91%)",Hold,50,0.082,0.072,0.005,1.283,95.0,14.0,0
-"4. Lost_Decade_Bear (20y,-91%)",BEDROCK,50,1.171,1.175,0.28,3.914,67.6,56.0,46
-"4. Lost_Decade_Bear (20y,-91%)",BEDROCK_MX,50,1.136,1.109,0.273,3.653,67.9,54.0,46
-"4. Lost_Decade_Bear (20y,-91%)",BEDROCK_Aurum,50,1.086,1.138,0.345,3.891,71.0,54.0,46
+"4. Lost_Decade_Bear (20y,-91%)",BEDROCK,50,0.944,0.959,0.224,3.123,70.3,48.0,46
+"4. Lost_Decade_Bear (20y,-91%)",BEDROCK_MX,50,0.921,0.907,0.218,2.922,70.6,44.0,46
+"4. Lost_Decade_Bear (20y,-91%)",BEDROCK_Aurum,50,0.891,0.92,0.28,3.225,73.2,46.0,45
 5. Shuffled_Bootstrap (20y),Hold,50,46.565,3.315,0.973,310323.309,96.2,74.0,0
-5. Shuffled_Bootstrap (20y),BEDROCK,50,544.137,172.123,15.975,94050.218,66.7,100.0,41
-5. Shuffled_Bootstrap (20y),BEDROCK_MX,50,542.237,166.964,15.833,100827.399,66.9,100.0,41
-5. Shuffled_Bootstrap (20y),BEDROCK_Aurum,50,461.62,181.824,16.692,46432.201,69.1,100.0,41
+5. Shuffled_Bootstrap (20y),BEDROCK,50,157.542,62.525,5.981,13302.924,71.0,100.0,37
+5. Shuffled_Bootstrap (20y),BEDROCK_MX,50,160.617,60.446,5.996,14684.053,71.2,100.0,37
+5. Shuffled_Bootstrap (20y),BEDROCK_Aurum,50,150.288,65.719,5.816,16047.545,72.7,100.0,37
 "6. Moderate_Future (20y,+8%/y)",Hold,50,4.586,3.207,0.695,45.567,81.1,88.0,0
-"6. Moderate_Future (20y,+8%/y)",BEDROCK,50,5.884,6.278,1.115,22.575,51.1,90.0,27
-"6. Moderate_Future (20y,+8%/y)",BEDROCK_MX,50,5.748,6.237,1.044,27.664,51.6,90.0,26
-"6. Moderate_Future (20y,+8%/y)",BEDROCK_Aurum,50,5.893,5.961,1.232,26.384,54.8,94.0,28
+"6. Moderate_Future (20y,+8%/y)",BEDROCK,50,4.865,4.387,1.067,21.151,52.7,90.0,24
+"6. Moderate_Future (20y,+8%/y)",BEDROCK_MX,50,4.823,4.764,0.997,25.035,53.2,90.0,24
+"6. Moderate_Future (20y,+8%/y)",BEDROCK_Aurum,50,4.949,5.084,1.112,24.056,56.2,92.0,27
