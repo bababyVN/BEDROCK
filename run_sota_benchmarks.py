@@ -33,6 +33,19 @@ from market_utils import DATA_DIR, invert_ohlcv, load_all_49_assets, make_valley
 from sota_baselines import evaluate_sota_baselines
 
 
+CATEGORY_FEE_RATES = {
+    "Stock": 0.0005,      # 5 bps liquid equity / spread
+    "Index": 0.0005,      # 5 bps liquid ETF / spread
+    "Bond": 0.0005,       # 5 bps liquid Treasury ETF
+    "Commodity": 0.0005,  # 5 bps spot commodity ETF / token
+    "Crypto": 0.0010,     # 10 bps realistic CEX crypto taker
+    "Meme": 0.0025,       # 25 bps alt / meme spread + slippage
+    "NFT_Web3": 0.0025,   # 25 bps token spread + slippage
+    "PennyStock": 0.0025, # 25 bps small-cap / high-beta spread
+    "CS2_Skin": 0.0250,   # 250 bps / side (5% round-trip secondary fee -> triggers Macro Gate)
+}
+
+
 def eval_bedrock_4(df: pd.DataFrame, paxg: pd.DataFrame, tdy: float, cpd: float, fee: float = 0.0002) -> dict[str, dict]:
     use_1h = cpd > 2.0
     out: dict[str, dict] = {}
@@ -80,7 +93,7 @@ def run_btc_5m_sota_showdown() -> None:
     for tp_name, mk_fn in topos:
         df_t = mk_fn(btc)
         yrs = (df_t["timestamp"].iloc[-1] - df_t["timestamp"].iloc[0]).total_seconds() / (365.25 * 86400.0)
-        sota = evaluate_sota_baselines(df_t, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=fee, cap=cap)
+        sota = evaluate_sota_baselines(df_t, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=fee, cap=cap, reserve_df=paxg, reserve_trading_days_yr=365.0)
 
         gcfg = GridConfig(name="GeoGrid_2pct", mode="percent", step=0.02, order_usd=20_000.0, tp_grids=1.0, fee_rate=fee, base_price=float(df_t["open"].iloc[0]))
         wg = run_wallet_backtest(df_t, gcfg, initial_capital=cap, compound_mode=True, min_order_usd=100.0, sample_every=288)
@@ -98,8 +111,9 @@ def run_btc_5m_sota_showdown() -> None:
         merged = {**sota, **bmap}
         order = [
             "Buy_Hold", "GeoGrid_2pct", "SMA200_Faber", "TSMOM_MOP12", "VolManaged_MM17",
-            "Shannon_50_50", "EG_Universal98", "SMA200_1.5x_Lev",
-            "BEDROCK", "BEDROCK_MX", "BEDROCK_Aurum", "BEDROCK_MAX",
+            "Shannon_50_50", "EG_Universal98", "SMA200_1.5x_Lev", "BEDROCK", "BEDROCK_MX",
+            "SMA200_Faber_Au", "TSMOM_MOP12_Au", "VolManaged_MM17_Au", "Shannon_50_50_Au",
+            "BEDROCK_Aurum", "BEDROCK_MAX",
         ]
         print(f"\n=== BTC 5m {tp_name} ({yrs:.2f}y) ===")
         tp_rows = []
@@ -152,23 +166,25 @@ def run_all49_sota_showdown() -> None:
     ]
     strats = [
         "Buy_Hold", "SMA200_Faber", "TSMOM_MOP12", "VolManaged_MM17",
-        "Shannon_50_50", "EG_Universal98", "SMA200_1.5x_Lev",
-        "BEDROCK", "BEDROCK_MX", "BEDROCK_Aurum", "BEDROCK_MAX",
+        "Shannon_50_50", "EG_Universal98", "SMA200_1.5x_Lev", "BEDROCK", "BEDROCK_MX",
+        "SMA200_Faber_Au", "TSMOM_MOP12_Au", "VolManaged_MM17_Au", "Shannon_50_50_Au",
+        "BEDROCK_Aurum", "BEDROCK_MAX",
     ]
     raw_rows: list[dict] = []
     store = {tp[0]: {s: [] for s in strats} for tp in topos}
 
     for name, df, cat, tdy in assets:
+        cat_fee = CATEGORY_FEE_RATES.get(cat, 0.0010)
         for tp_name, mk_fn in topos:
             df_t = mk_fn(df)
-            sota = evaluate_sota_baselines(df_t, trading_days_yr=tdy, candles_per_day=1.0, fee_rate=0.0002)
-            bmap = eval_bedrock_4(df_t, paxg_1d, tdy=tdy, cpd=1.0, fee=0.0002)
+            sota = evaluate_sota_baselines(df_t, trading_days_yr=tdy, candles_per_day=1.0, fee_rate=cat_fee, reserve_df=paxg_1d, reserve_trading_days_yr=365.0)
+            bmap = eval_bedrock_4(df_t, paxg_1d, tdy=tdy, cpd=1.0, fee=cat_fee)
             merged = {**sota, **bmap}
             for s in strats:
                 d = merged[s]
                 store[tp_name][s].append(d)
                 raw_rows.append({
-                    "Asset": name, "Category": cat, "Topology": tp_name, "Strategy": s,
+                    "Asset": name, "Category": cat, "FeeRate": cat_fee, "Topology": tp_name, "Strategy": s,
                     "Mult": round(float(d["Mult"]), 4),
                     "CAGR%": round(float(d["CAGR%"]), 2),
                     "MaxDD%": round(float(d["MaxDD%"]), 2),

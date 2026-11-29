@@ -24,7 +24,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cvt_hk_engine import BedrockConfig, run_bedrock_backtest, run_bedrock_rs_backtest
+from cvt_hk_engine import BedrockConfig, run_bedrock_backtest
+from sota_baselines import evaluate_sota_baselines
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -125,21 +126,15 @@ def gen_shuffled_real_future(n: int, rng: np.random.Generator, log_ret_pools: li
 
 def main() -> None:
     t0 = time.perf_counter()
-    rng = np.random.default_rng(2026)
-
-    # Real pools for block bootstrap
     pools = []
     for sym in ["btcusdt", "ethusdt", "solusdt", "dogeusdt"]:
         d = pd.read_parquet(DATA_DIR / f"{sym}_5m_full.parquet").sort_values("timestamp").set_index("timestamp")["close"].resample("1D").last().dropna()
         pools.append(np.log(d / d.shift(1)).dropna().to_numpy(float))
 
-    # Synthetic Gold reserve 20y world (realistically ~+4%..+7% drift, 16% vol)
     n_days = 365 * 20  # Exact 20 years!
-    cfg_0 = BedrockConfig(enable_turbo=False, enable_reserve_gold=False, enable_1h_osc=False, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0002)
-    cfg_mx = BedrockConfig(enable_turbo=True, enable_reserve_gold=False, enable_1h_osc=False, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0002)
-    cfg_au = BedrockConfig(enable_turbo=False, enable_reserve_gold=True, enable_1h_osc=False, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0002)
-
-    worlds = [
+    # Pre-generate exact identical 300 worlds so 4% APY vs 0% APY runs compare on identical paths
+    rng = np.random.default_rng(2026)
+    world_specs = [
         ("1. ZeroDrift_RW (20y, mu=0%)", 50, lambda r: gen_zero_drift_rw(n_days, r)),
         ("2. Flat_OU_Chop (20y, range)", 50, lambda r: gen_ou_flat_chop(n_days, r)),
         ("3. Markov_BullBear+Jumps(20y)", 50, lambda r: gen_markov_regime_jump(n_days, r)),
@@ -147,62 +142,58 @@ def main() -> None:
         ("5. Shuffled_Bootstrap (20y)", 50, lambda r: gen_shuffled_real_future(n_days, r, pools)),
         ("6. Moderate_Future (20y,+8%/y)", 50, lambda r: gen_moderate_future(n_days, r)),
     ]
+    pre_paths = {w_name: [gen_fn(rng) for _ in range(count)] for w_name, count, gen_fn in world_specs}
 
-    print(f"=== 20-YEAR UNSEEN FUTURE MONTE CARLO STRESS TEST (300 WORLDS x 7,300 DAYS) ===")
-    print(f"{'Future Regime (N=50)':<30} {'Model':<14} {'GeoMean':>8} {'Median':>8} {'P10':>7} {'P90':>8} {'AvgDD':>7} {'Profit(>1x)':>12} {'>Hold':>10} {'Liq':>4}")
     mc_csv_rows = []
+    for cash_apy in (0.04, 0.00):
+        cash_label = f"{int(round(cash_apy * 100))}%CashAPY"
+        cfg_0 = BedrockConfig(enable_turbo=False, enable_reserve_gold=False, enable_1h_osc=False, cash_earn_apy=cash_apy, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0002)
+        cfg_mx = BedrockConfig(enable_turbo=True, enable_reserve_gold=False, enable_1h_osc=False, cash_earn_apy=cash_apy, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0002)
+        cash_mult = (1.0 + cash_apy / 365.0) ** n_days
 
-    for w_name, count, gen_fn in worlds:
-        hold_m, b_m, mx_m, au_m = [], [], [], []
-        hold_dd, b_dd, mx_dd, au_dd = [], [], [], []
-        liq_tot = {"Hold": 0, "BEDROCK": 0, "BEDROCK_MX": 0, "BEDROCK_Aurum": 0}
+        print(f"\n=== 20-YEAR UNSEEN FUTURE MONTE CARLO ({cash_label}, N=50/world x 7,300 DAYS) ===")
+        print(f"{'Future Regime (N=50)':<30} {'Model':<15} {'GeoMean':>8} {'Median':>8} {'P10':>7} {'P90':>8} {'AvgDD':>7} {'Profit(>1x)':>12} {'>Hold':>7} {'>Cash':>7}")
 
-        for _ in range(count):
-            df_p = gen_fn(rng)
-            # Independent synthetic Gold path (16% vol, +5%/yr nominal drift)
-            lr_g = rng.normal(0.05 / 365.0, 0.16 / math.sqrt(365.0), size=n_days)
-            df_g = _ohlcv_from_closes(100.0 * np.exp(np.cumsum(lr_g)), np.full(n_days, 0.16 / math.sqrt(365.0)), rng)
+        models = ["Cash_Only", "Buy_Hold", "TSMOM_MOP12", "Shannon_50_50", "BEDROCK", "BEDROCK_MX"]
+        for w_name, count, _ in world_specs:
+            store_m = {m: [] for m in models}
+            store_dd = {m: [] for m in models}
 
-            c_p = df_p["close"].to_numpy(float)
-            hm = float(c_p[-1] / max(df_p["open"].iloc[0], 1e-12)) * 0.9998
-            pk = np.maximum.accumulate(c_p)
-            hdd = float(np.max((pk - c_p) / np.maximum(pk, 1e-12)) * 100.0)
-            hold_m.append(hm); hold_dd.append(hdd)
+            for df_p in pre_paths[w_name]:
+                sota = evaluate_sota_baselines(df_p, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0002, cash_apy=cash_apy)
+                rb = run_bedrock_backtest(df_p, cfg_0)
+                rmx = run_bedrock_backtest(df_p, cfg_mx)
 
-            rb = run_bedrock_backtest(df_p, cfg_0)
-            rmx = run_bedrock_backtest(df_p, cfg_mx)
-            rau = run_bedrock_rs_backtest(df_p, df_g, cfg_au, reserve_trading_days_yr=365.0)
+                store_m["Cash_Only"].append(cash_mult); store_dd["Cash_Only"].append(0.0)
+                for sk in ("Buy_Hold", "TSMOM_MOP12", "Shannon_50_50"):
+                    store_m[sk].append(sota[sk]["Mult"]); store_dd[sk].append(sota[sk]["MaxDD%"])
+                store_m["BEDROCK"].append(rb.multiplier); store_dd["BEDROCK"].append(rb.max_dd_pct)
+                store_m["BEDROCK_MX"].append(rmx.multiplier); store_dd["BEDROCK_MX"].append(rmx.max_dd_pct)
 
-            b_m.append(rb.multiplier); b_dd.append(rb.max_dd_pct); liq_tot["BEDROCK"] += int(rb.liquidated)
-            mx_m.append(rmx.multiplier); mx_dd.append(rmx.max_dd_pct); liq_tot["BEDROCK_MX"] += int(rmx.liquidated)
-            au_m.append(rau.multiplier); au_dd.append(rau.max_dd_pct); liq_tot["BEDROCK_Aurum"] += int(rau.liquidated)
-
-        hm_arr = np.array(hold_m)
-        for mname, mlist, dlist in [
-            ("Hold", hold_m, hold_dd),
-            ("BEDROCK", b_m, b_dd),
-            ("BEDROCK_MX", mx_m, mx_dd),
-            ("BEDROCK_Aurum", au_m, au_dd),
-        ]:
-            arr = np.array(mlist)
-            geo = float(np.exp(np.mean(np.log(np.maximum(arr, 1e-9)))))
-            med = float(np.median(arr))
-            p10 = float(np.percentile(arr, 10))
-            p90 = float(np.percentile(arr, 90))
-            mdd = float(np.mean(dlist))
-            win1 = int(np.sum(arr >= 1.0))
-            beat = int(np.sum(arr > hm_arr)) if mname != "Hold" else 0
-            print(
-                f"{w_name:<30} {mname:<14} {geo:>7.2f}x {med:>7.2f}x {p10:>6.2f}x {p90:>7.2f}x "
-                f"{mdd:>6.1f}% {win1:>3}/{count}({100*win1/count:>4.0f}%) {beat:>3}/{count:<5} {liq_tot[mname]:>4}"
-            )
-            mc_csv_rows.append({
-                "FutureRegime": w_name, "Model": mname, "N": count,
-                "GeoMean": round(geo, 3), "Median": round(med, 3),
-                "P10": round(p10, 3), "P90": round(p90, 3),
-                "AvgMaxDD%": round(mdd, 1), "ProfitPct": round(100.0 * win1 / count, 1),
-                "BeatHold": beat,
-            })
+            hm_arr = np.array(store_m["Buy_Hold"])
+            cash_arr = np.array(store_m["Cash_Only"])
+            for mname in models:
+                arr = np.array(store_m[mname])
+                geo = float(np.exp(np.mean(np.log(np.maximum(arr, 1e-9)))))
+                med = float(np.median(arr))
+                p10 = float(np.percentile(arr, 10))
+                p90 = float(np.percentile(arr, 90))
+                mdd = float(np.mean(store_dd[mname]))
+                win1 = int(np.sum(arr >= 1.0))
+                beat_hold = int(np.sum(arr > hm_arr)) if mname != "Buy_Hold" else 0
+                beat_cash = int(np.sum(arr > cash_arr + 1e-9)) if mname != "Cash_Only" else 0
+                print(
+                    f"{w_name:<30} {mname:<15} {geo:>7.2f}x {med:>7.2f}x {p10:>6.2f}x {p90:>7.2f}x "
+                    f"{mdd:>6.1f}% {win1:>3}/{count}({100*win1/count:>4.0f}%) {beat_hold:>3}/{count:<3} {beat_cash:>3}/{count:<3}"
+                )
+                mc_csv_rows.append({
+                    "CashAPY%": round(cash_apy * 100.0, 1),
+                    "FutureRegime": w_name, "Model": mname, "N": count,
+                    "GeoMean": round(geo, 3), "Median": round(med, 3),
+                    "P10": round(p10, 3), "P90": round(p90, 3),
+                    "AvgMaxDD%": round(mdd, 1), "ProfitPct": round(100.0 * win1 / count, 1),
+                    "BeatHold": beat_hold, "BeatCash": beat_cash,
+                })
 
     pd.DataFrame(mc_csv_rows).to_csv(Path(__file__).resolve().parent / "paper" / "results" / "future_20yr_montecarlo_summary.csv", index=False)
     print(f"\nDone in {time.perf_counter() - t0:.2f}s")

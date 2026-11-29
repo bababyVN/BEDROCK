@@ -139,9 +139,9 @@ def invert_ohlcv(sub_df: pd.DataFrame) -> pd.DataFrame:
 
 
 def stitch_mirror(df: pd.DataFrame) -> pd.DataFrame:
-    """Mountain topology (P -> 1/P): real leg followed by exact reciprocal crash leg."""
+    """Mountain topology (P -> 1/P): real leg followed by exact reciprocal crash leg anchored on open[0]."""
     p_end = float(df["close"].iloc[-1])
-    p_start = float(df["close"].iloc[0])
+    p_start = float(df["open"].iloc[0])
     c_stitch = p_end * p_start
     dt_step = df["timestamp"].iloc[1] - df["timestamp"].iloc[0]
     inv = df.copy()

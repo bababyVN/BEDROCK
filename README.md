@@ -1,117 +1,69 @@
 # BEDROCK: Formalized Bayesian Equilibrium, Dynamic-Regime, Oscillation-Harvesting, Cost-Aware Kelly Allocation
 
-[![Lean 4 Verified](https://img.shields.io/badge/Lean%204-Verified%20(0%20sorry)-2ea44f)](proofs/BEDROCK.lean)
+[![Lean 4 Verified](https://img.shields.io/badge/Lean%204-Safety%20Invariants%20(0%20sorry)-2ea44f)](proofs/BEDROCK.lean)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-blue)](cvt_hk_engine.py)
-[![SOTA Benchmarks](https://img.shields.io/badge/Benchmarks-8%20Published%20SOTA-orange)](sota_baselines.py)
+[![SOTA Benchmarks](https://img.shields.io/badge/Benchmarks-8%20SOTA%20%2B%20Gold%20Overlays-orange)](sota_baselines.py)
 
-**BEDROCK** is a strictly causal ($\mathcal{F}_{t-1}$), formally verified quantitative portfolio controller designed to compound wealth robustly across opposing market topologies: real history ($P$), inverted bear mirrors ($1/P$), stitched Mountain boom-busts ($P \to 1/P$), and Valley crash-recoveries ($1/P \to P$).
+**BEDROCK** is a strictly causal ($\mathcal{F}_{t-1}$) quantitative portfolio controller designed to compound wealth robustly across opposing market topologies ($P$, $1/P$, Mountain $P \to 1/P$, Valley $1/P \to P$) while exposing its exact mathematical failure boundaries and out-of-sample audits transparently.
 
 - **Repository:** [https://github.com/bababyVN/BEDROCK](https://github.com/bababyVN/BEDROCK)
 - **Paper (Markdown):** [`paper/BEDROCK_Paper.md`](paper/BEDROCK_Paper.md)
 - **Paper (LaTeX Manuscript):** [`paper/BEDROCK_Paper.tex`](paper/BEDROCK_Paper.tex)
-- **Formal Lean 4 Proofs:** [`proofs/BEDROCK.lean`](proofs/BEDROCK.lean) (`lean.exe proofs/BEDROCK.lean` → exit code `0`, `0 sorry`)
-- **Real-Time Wealth & DCA Simulator UI:** [`bedrock_app.py`](bedrock_app.py) (`streamlit run bedrock_app.py`)
+- **Lean 4 Proofs (Safety & Algebraic Invariants):** [`proofs/BEDROCK.lean`](proofs/BEDROCK.lean) (`lean.exe proofs/BEDROCK.lean` → `0`, `0 sorry`)
+- **Interactive Real-Time Wealth & DCA Simulator UI:** [`bedrock_app.py`](bedrock_app.py) (`streamlit run bedrock_app.py`)
 
 ---
 
-## Architecture Variants
+## Benchmarks (Matched Gold Overlays, Realistic Per-Asset Fees `5–250 bps`, Fixed `1.00x` Mountain Stitching)
 
-| Variant | Leverage Limit | Idle Cash Reserve | Description |
-| :--- | :---: | :---: | :--- |
-| **`BEDROCK`** | `1.00x` (0x Spot) | USD (`4%` APY) | Pure Spot zero-liquidation-ruin architecture (`spot_zero_ruin_pos`). |
-| **`BEDROCK MX`** | Up to `1.80x` | USD (`4%` APY) | Adds rate-aware Half-Kelly + `House-Cushion` Turbo with discrete jump cap ($L < 1/\delta_{\max}$). |
-| **`BEDROCK Aurum`** | `1.00x` (0x Spot) | Gold (`PAXG`/`GLD`) | Routes idle cash headroom $(1 - w_t)$ into causal Spot Gold governed by BEDROCK. |
-| **`BEDROCK MAX`** | Up to `1.80x` | Gold (`PAXG`/`GLD`) | Flagship full-option combining Half-Kelly House-Cushion Turbo + Gold Reserve. |
-
----
-
-## Key Benchmark Results (Published SOTA Baselines Only)
-
-All baselines (`Buy_Hold`, `GeoGrid_2pct`, `SMA200_Faber`, `TSMOM_MOP12`, `VolManaged_MM17`, `Shannon_50_50`, `EG_Universal98`, `SMA200_1.5x_Lev`) and BEDROCK execute strictly causally under identical fee (`2 bps`), borrow (`5.5%`), cash carry (`4.0%`), and 4-point liquidation checks (daily open-only rebalancing on `1D` bars to prevent phantom intra-bar wick fills).
-
-### 1. BTC-USDT 5-Minute (2017–2026) Across All 4 Topologies
+### 1. BTC-USDT 5-Minute Across All 4 Topologies (`2 bps` maker baseline; see stress CSV for `10–100 bps` & `+1D` delay)
 *(From [`paper/results/btc_4topologies_sota_vs_bedrock.csv`](paper/results/btc_4topologies_sota_vs_bedrock.csv))*
 
-| Strategy | $P$ (Real) | $1/P$ (Bear Mirror) | Mountain ($P \to 1/P$) | Valley ($1/P \to P$) | Worst MaxDD% | Liq |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Buy_Hold` | 13.93x | 0.07x | 1.00x | 1.00x | 98.41% | 0 |
-| `GeoGrid_2pct` | 6.33x | 0.19x | 0.90x | 3.56x | 95.47% | 0 |
-| `SMA200_Faber` | 17.30x | 1.67x | 17.03x | 17.28x | 76.23% | 0 |
-| `TSMOM_MOP12` | 11.24x | 3.41x | 33.73x | 48.28x | **35.69%** | 0 |
-| `VolManaged_MM17` | 15.32x | 1.63x | 26.51x | 12.21x | 58.62% | 0 |
-| `Shannon_50_50` | 8.51x | 0.60x | 5.07x | 5.07x | 73.86% | 0 |
-| `EG_Universal98` | 8.22x | 0.60x | 4.69x | 4.69x | 74.40% | 0 |
-| `SMA200_1.5x_Lev` | 18.54x | 0.90x | 7.93x | 7.20x | 91.47% | 0 |
-| **`BEDROCK`** | **41.32x** | **2.95x** | **148.39x** | **116.65x** | 57.07% | 0 |
-| **`BEDROCK MX`** | **52.20x** | **2.95x** | **187.49x** | **116.47x** | 57.07% | 0 |
-| **`BEDROCK Aurum`** | **63.03x** | **4.08x** | **226.28x** | **161.07x** | 52.95% | 0 |
-| **`BEDROCK MAX`** | **79.56x** | **4.08x** | **285.64x** | **160.81x** | 52.95% | 0 |
+| Group | Strategy | $P$ (Real) | $1/P$ (Mirror) | Mtn ($P\!\to\!1/P$) | Val ($1/P\!\to\!P$) | Worst MaxDD% | Liq |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **USD-Cash** | `Buy_Hold` | 13.93x | 0.07x | 1.00x | 1.00x | 98.41% | 0 |
+| | `SMA200_Faber` | 17.30x | 1.67x | 17.03x | 17.28x | 76.23% | 0 |
+| | `TSMOM_MOP12` | 11.24x | **3.41x** | 33.73x | 48.28x | **35.69%** | 0 |
+| | `Shannon_50_50` | 8.51x | 0.60x | 5.07x | 5.07x | 73.86% | 0 |
+| | **`BEDROCK`** | **41.32x** | 2.95x | **148.39x** | **116.65x** | 57.07% | 0 |
+| | **`BEDROCK_MX`** | **52.20x** | 2.95x | **187.49x** | **116.47x** | 57.07% | 0 |
+| **+ Gold (`PAXG`)** | `SMA200_Faber_Au` | 19.59x | 2.01x | 19.29x | 20.79x | 76.23% | 0 |
+| | `TSMOM_MOP12_Au` | 13.88x | **4.62x** | 41.67x | 65.32x | **35.69%** | 0 |
+| | `Shannon_50_50_Au` | 10.22x | 0.76x | 5.11x | 5.28x | 77.75% | 0 |
+| | **`BEDROCK_Aurum`** | **63.03x** | 4.08x | **226.28x** | **161.07x** | 52.95% | 0 |
+| | **`BEDROCK_MAX`** | **79.56x** | 4.08x | **285.64x** | **160.81x** | 52.95% | 0 |
 
-### 2. Aggregate Across 49 Real Assets x 4 Topologies (196 Causal Benchmarks)
+### 2. Aggregate Across 49 Assets (`196` Runs @ `5–250 bps` Realistic Fees)
 *(From [`paper/results/assets_all49_sota_summary.csv`](paper/results/assets_all49_sota_summary.csv))*
 
-| Strategy | $P$ GeoMean | $1/P$ GeoMean | Mtn GeoMean | Val GeoMean | Total Liq (/196) |
+| Strategy | $P$ GeoMean (Median) | $1/P$ GeoMean (Median) | Mtn GeoMean (Median) | Val GeoMean (Median) | Total Liq (/196) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `Buy_Hold` | 1.53x | 0.65x | 0.97x | 1.00x | 0 |
-| `SMA200_Faber` | 1.97x | 1.43x | 4.27x | 4.56x | 0 |
-| `TSMOM_MOP12` | 2.90x | 2.61x | 7.83x | 8.91x | 0 |
-| `VolManaged_MM17` | 2.81x | **3.82x** | 9.67x | 10.56x | 0 |
-| `Shannon_50_50` | 4.82x | 3.16x | 15.20x | 15.21x | 0 |
-| `EG_Universal98` | 4.78x | 3.13x | 14.22x | 14.03x | 0 |
-| `SMA200_1.5x_Lev` | 0.09x | 0.20x | 0.05x | 0.05x | **28** |
-| **`BEDROCK`** | **5.18x** | 2.74x | 14.64x | 14.78x | **0** |
-| **`BEDROCK MX`** | **5.31x** | 2.74x | 15.06x | 15.11x | **0** |
-| **`BEDROCK Aurum`** | **7.05x** | 3.40x | **20.26x** | **18.94x** | **0** |
-| **`BEDROCK MAX`** | **7.22x** | 3.41x | **20.83x** | **19.36x** | **0** |
+| `Buy_Hold` | 1.53x (1.85x) | 0.65x (0.54x) | 1.00x (1.00x) | 1.00x (1.00x) | 0 |
+| `TSMOM_MOP12` | 2.00x (2.42x) | 1.81x (**1.85x**) | 3.77x (5.25x) | 4.28x (6.89x) | 0 |
+| `Shannon_50_50` | **4.68x** (3.02x) | **3.06x** (1.83x) | **14.34x** (5.84x) | **14.33x** (5.84x) | 0 |
+| `SMA200_1.5x_Lev` | 0.06x (0.45x) | 0.11x (0.50x) | 0.02x (0.29x) | 0.02x (0.42x) | **29** |
+| **`BEDROCK`** | 4.12x (**3.72x**) | 2.08x (1.81x) | 9.21x (**6.71x**) | 8.83x (**7.05x**) | **0** |
+| `Shannon_50_50_Au` | **5.56x** (3.65x) | **3.73x** (**2.22x**) | **14.42x** (6.07x) | **14.85x** (6.52x) | 0 |
+| **`BEDROCK_Aurum`** | 4.53x (**4.54x**) | 2.09x (1.95x) | 10.09x (**8.83x**) | 8.94x (**7.14x**) | **0** |
 
----
-
-## Repository Structure
-
-```
-.
-├── cvt_hk_engine.py                     # Core Numba BEDROCK signal & simulation engine
-├── sota_baselines.py                    # Published SOTA baselines (Faber, TSMOM, VolManaged, Shannon, EG, 1.5x Lev)
-├── grid_engine.py                       # Geometric Market-Making Grid baseline engine
-├── market_utils.py                      # OHLCV ingestion, inversion (1/P), Mountain/Valley stitching, statistics
-├── asset_universe.py                    # 49+ asset loader for interactive dashboard
-├── data_loader.py                       # Binance Vision 5m downloader
-├── bedrock_app.py                       # Interactive Streamlit Real-Time Wealth & DCA Simulator
-├── proofs/BEDROCK.lean                  # Machine-checked Lean 4 formal theorems (0 sorry)
-├── paper/
-│   ├── BEDROCK_Paper.md                 # Full academic paper (Markdown + LaTeX math)
-│   ├── BEDROCK_Paper.tex                 # Compile-ready LaTeX paper manuscript
-│   └── results/                         # Verified CSV tables (SOTA vs BEDROCK, Stress, 20y Monte Carlo)
-├── run_sota_benchmarks.py               # Reproduces BTC 5m & 49-Asset 4-Topology SOTA tables
-├── run_latency_slippage_stress.py       # Execution latency (+1h/+1D/+3D) & fee (2-100 bps) stress tests
-├── run_leland_band_test.py              # Leland-Whalley-Wilmott fee-band ablation
-├── run_short_horizon_coldstart_audit.py # 1-3 month cold-start vs warm-start audit
-├── run_future_20yr_mc_test.py           # 300-world (2026-2046) Monte Carlo future stress test
-├── verify_cvt_hk.py                     # Multi-asset Spot / MX / Aurum verification
-├── verify_warm_start_continuity.py      # Bit-exact warm-start continuity check (0.0e+00 delta)
-└── tests/
-    ├── test_bedrock_dca.py              # DCA engine & Streamlit UI smoke tests
-    └── test_grid_engine.py              # Unit tests for baseline geometric grid engine
-```
+### 3. Stress, Walk-Forward (`2022–2026`), ±20% Parameter Plateau, & 0% APY Monte Carlo
+- **Execution Stress ([`latency_slippage_stress_btc5m.csv`](paper/results/latency_slippage_stress_btc5m.csv)):** `34.16x` @ `10 bps` (`0` lag), `21.25x` @ `30 bps` (`0` lag), `16.30x` (`19.60x` MX) under **`+1` day (`288` bars) lag + `30 bps` fees**.
+- **±20% Joint Parameter Perturbation ([`parameter_sensitivity_btc5m.csv`](paper/results/parameter_sensitivity_btc5m.csv)):** Scrambling all 10 constants simultaneously across 20 random draws produces **`37.03x–42.40x`** (median `39.37x`) @ `2 bps` and **`30.75x–35.62x`** (median `32.54x`) @ `10 bps`.
+- **Walk-Forward `2022–2026` ([`walkforward_split_audit.csv`](paper/results/walkforward_split_audit.csv)):** `BTC 5m` `1.96x` (`2.16x` MX, DD `29.1%` vs. Hold `1.28x` at DD `67.6%`), `#1` on `ETH 1D` (`1.51x` vs. Hold `0.45x`) and `DOGE 1D` (`2.82x` @ `25 bps` vs. Hold `0.33x`).
+- **20-Year MC @ `0%` Cash APY ([`future_20yr_montecarlo_summary.csv`](paper/results/future_20yr_montecarlo_summary.csv)):** `ZeroDrift_RW` `1.50x` (`Shannon 2.71x`, `Hold 1.11x`), `Shuffled_Bootstrap` `99.13x` (`Shannon 58.38x`), `Lost_Decade_Bear` `0.47x` (`Cash 1.00x`), `Flat_OU_Chop` `0.08x` (`Shannon 2.04x`).
 
 ---
 
 ## Reproduction & Verification
 
 ```powershell
-# 1. Verify Lean 4 Formal Proofs (requires Lean 4 toolchain)
 lean proofs/BEDROCK.lean
-
-# 2. Run Unit, Warm-Start, and Streamlit UI Tests
 python verify_warm_start_continuity.py
 python tests/test_bedrock_dca.py
 python tests/test_grid_engine.py
-
-# 3. Reproduce SOTA vs BEDROCK Benchmarks (writes paper/results/*.csv)
 python run_sota_benchmarks.py
+python run_sensitivity_and_walkforward.py
 python run_latency_slippage_stress.py
 python run_future_20yr_mc_test.py
-
-# 4. Launch Real-Time Wealth & DCA Simulator UI
 streamlit run bedrock_app.py
 ```
