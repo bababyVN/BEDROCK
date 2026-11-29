@@ -1,0 +1,20 @@
+# Python & Numba artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.nbi
+*.nbc
+.venv/
+venv/
+.pytest_cache/
+
+# Heavy raw OHLCV parquet/json caches (>10 MB each; reproducible via data_loader/scripts)
+data/*.parquet
+data/*.json
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
