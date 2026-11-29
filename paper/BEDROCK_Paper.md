@@ -10,7 +10,7 @@
 
 We introduce **BEDROCK** (*Bayesian Equilibrium, Dynamic-Regime, Oscillation-Harvesting, Cost-Aware Kelly*), a strictly causal, multi-horizon capital allocation architecture designed to preserve survival invariance across arbitrary trend reversals while harvesting stochastic volatility under realistic market frictions. Unlike conventional trend-following or fixed-leverage systems that rely on stationary bull drift or un-gated parameter heuristics, BEDROCK unifies four mathematically decoupled mechanisms: (1) a causal Bayesian estimator combining Bipower Variation ($\text{BPV}$), Bayesian Online Changepoint Detection ($\text{BOCPD}$), Jump-Adaptive Kalman filtering, and Information-Ratio ($\text{IR}$) Softmax horizon blending; (2) a Laminar Equilibrium regime filter governed by an Asymmetric Laminar-Gated signal law and a Lipschitz-2 cubic-Hermite smooth allocation ramp; (3) intraday and daily Shannon variance-pumping coupled with a Leland-Whalley-Wilmott cost-aware no-trade band; and (4) a rate-aware Half-Kelly and profit-cushion (`House-Cushion`) leverage gate capped by an explicit discrete jump-survival ceiling ($L < 1/\delta_{\max}$).
 
-Crucially, we establish **pen-and-paper mathematical proofs alongside machine-checked Lean 4 formalizations** ([`proofs/BEDROCK.lean`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/proofs/BEDROCK.lean)) characterizing both why the architecture generates positive excess geometric growth on non-trending ($P \to 1/P$ / zero-drift round-trip) trajectories and **precisely where it stagnates or underperforms on paper** (zero-volatility dead markets, persistently mean-reverting Ornstein–Uhlenbeck chop after costs, and monotonically vertical low-volatility bull runs where cash buffers induce drag). We benchmark BEDROCK exclusively against **eight canonical published SOTA & literature baselines**—Buy-and-Hold, Geometric 2% Market-Making Grid, Faber (2007) 200-SMA, Moskowitz–Ooi–Pedersen (2012) TSMOM, Moreira–Muir (2017) Volatility-Managed Momentum, Shannon (1966) / Fernholz (2002) 50/50 Constant-Mix, Helmbold et al. (1998) Online Exponentiated Gradient (`EG`), and Fixed 1.50x Leveraged Trend—across four topological symmetries ($P$, $1/P$, Mountain $P \to 1/P$, Valley $1/P \to P$) on BTC 5-minute data (2017–2026) and a 49-asset multi-class universe ($49 \times 4 = 196$ causal series). On BTC 5-minute trajectories, `BEDROCK` (0x spot) achieves `41.32x` ($P$), `2.95x` ($1/P$), `148.39x` (Mountain), and `116.65x` (Valley) with zero liquidations, while flagship `BEDROCK MAX` reaches `79.56x`, `4.08x`, `285.64x`, and `160.81x`. Across all 49 daily assets under strict daily-open causality, `BEDROCK` / `BEDROCK Aurum` / `BEDROCK MAX` lead cross-asset geometric mean returns on $P$ (`5.18x` / `7.05x` / `7.22x` vs. Buy-and-Hold `1.53x`, Shannon `4.82x`, TSMOM `2.90x`) and Mountain (`14.64x` / `20.26x` / `20.83x`) and achieve zero liquidations (`0/196`), whereas Fixed 1.50x Leveraged Trend suffers `28` liquidations across the 196 topology-asset runs and collapses to `0.05x–0.20x` geometric mean.
+Crucially, we establish **pen-and-paper mathematical proofs alongside machine-checked Lean 4 formalizations** ([`proofs/BEDROCK.lean`](https://github.com/bababyVN/BEDROCK/blob/main/proofs/BEDROCK.lean)) characterizing both why the architecture generates positive excess geometric growth on non-trending ($P \to 1/P$ / zero-drift round-trip) trajectories and **precisely where it stagnates or underperforms on paper** (zero-volatility dead markets, persistently mean-reverting Ornstein–Uhlenbeck chop after costs, and monotonically vertical low-volatility bull runs where cash buffers induce drag). We benchmark BEDROCK exclusively against **eight canonical published SOTA & literature baselines**—Buy-and-Hold, Geometric 2% Market-Making Grid, Faber (2007) 200-SMA, Moskowitz–Ooi–Pedersen (2012) TSMOM, Moreira–Muir (2017) Volatility-Managed Momentum, Shannon (1966) / Fernholz (2002) 50/50 Constant-Mix, Helmbold et al. (1998) Online Exponentiated Gradient (`EG`), and Fixed 1.50x Leveraged Trend—across four topological symmetries ($P$, $1/P$, Mountain $P \to 1/P$, Valley $1/P \to P$) on BTC 5-minute data (2017–2026) and a 49-asset multi-class universe ($49 \times 4 = 196$ causal series). On BTC 5-minute trajectories, `BEDROCK` (0x spot) achieves `41.32x` ($P$), `2.95x` ($1/P$), `148.39x` (Mountain), and `116.65x` (Valley) with zero liquidations, while flagship `BEDROCK MAX` reaches `79.56x`, `4.08x`, `285.64x`, and `160.81x`. Across all 49 daily assets under strict daily-open causality, `BEDROCK` / `BEDROCK Aurum` / `BEDROCK MAX` lead cross-asset geometric mean returns on $P$ (`5.18x` / `7.05x` / `7.22x` vs. Buy-and-Hold `1.53x`, Shannon `4.82x`, TSMOM `2.90x`) and Mountain (`14.64x` / `20.26x` / `20.83x`) and achieve zero liquidations (`0/196`), whereas Fixed 1.50x Leveraged Trend suffers `28` liquidations across the 196 topology-asset runs and collapses to `0.05x–0.20x` geometric mean.
 
 ---
 
@@ -48,7 +48,7 @@ BEDROCK bridges four established pillars of mathematical finance and online lear
 ## 3. Core Idea, Geometric Intuition, and Topological Symmetry
 
 ### 3.1 Why Single-Trajectory $P$ Testing Overfits to History
-Backtesting solely on historical path $P$ conflates algorithmic edge with favorable secular drift. Following **scale-and-inversion duality** (Theorem 5 in [`BEDROCK.lean`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/proofs/BEDROCK.lean#L191-L195)), if a price path $P_t$ rises by $13.93\times$ (as BTC did from 2017 to 2026), its reciprocal path $(1/P)_t$ falls to `0.07x`. Stitched symmetric cycles:
+Backtesting solely on historical path $P$ conflates algorithmic edge with favorable secular drift. Following **scale-and-inversion duality** (Theorem 5 in [`BEDROCK.lean`](https://github.com/bababyVN/BEDROCK/blob/main/proofs/BEDROCK.lean#L191-L195)), if a price path $P_t$ rises by $13.93\times$ (as BTC did from 2017 to 2026), its reciprocal path $(1/P)_t$ falls to `0.07x`. Stitched symmetric cycles:
 - **Mountain ($P \to 1/P$):** Starts at $P_0$, climbs to historical peaks, and mirrors back to $P_0$ (`Buy_Hold` returns `1.00x`).
 - **Valley ($1/P \to P$):** Enters directly into a secular $-93\%$ crash mirror first, bottoms out, and recovers back to $P_0$ (`Buy_Hold` returns `1.00x`).
 
@@ -63,7 +63,7 @@ BEDROCK views market state not as a binary "bull vs. bear" guess, but along **tw
 
 ## 4. Mathematical Theory, Hand Proofs, and Lean 4 Verification
 
-All algebraic invariants below have been formalized in **Lean 4** over exact rationals (`Rat`) in [`proofs/BEDROCK.lean`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/proofs/BEDROCK.lean) (`namespace BEDROCK`, verified with `lean.exe proofs/BEDROCK.lean`, exit code `0`, `0 sorry`). Below we present the key pen-and-paper proofs together with their exact formal counterparts, proving **why profits arise** and **where failure boundaries lie**.
+All algebraic invariants below have been formalized in **Lean 4** over exact rationals (`Rat`) in [`proofs/BEDROCK.lean`](https://github.com/bababyVN/BEDROCK/blob/main/proofs/BEDROCK.lean) (`namespace BEDROCK`, verified with `lean.exe proofs/BEDROCK.lean`, exit code `0`, `0 sorry`). Below we present the key pen-and-paper proofs together with their exact formal counterparts, proving **why profits arise** and **where failure boundaries lie**.
 
 ### 4.1 Convex Invariance and Zero Liquidation Ruin (Pure Spot)
 
@@ -172,7 +172,7 @@ Since $w \in (0,1)$ and $u > 0$, numerator $w(1-w)u^2 > 0$ and denominator $1+u 
 
 ## 5. Methodology: The BEDROCK Architecture
 
-Implemented in Numba-accelerated strictly causal pipeline [`cvt_hk_engine.py`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/cvt_hk_engine.py):
+Implemented in Numba-accelerated strictly causal pipeline [`cvt_hk_engine.py`](https://github.com/bababyVN/BEDROCK/blob/main/cvt_hk_engine.py):
 
 ### 5.1 Strictly Causal Feature Pipeline ($\mathcal{F}_{t-1}$)
 All daily features are computed on completed UTC `1D` OHLCV bars and shifted via `.shift(1)` before any bar-$t$ decision:
@@ -194,7 +194,7 @@ For realistic transaction fees $\tau > 2\text{ bps}$, BEDROCK scales rebalance h
 
 ## 6. Experimental Setup & SOTA Literature Baselines
 
-We remove all ad-hoc or intermediate algorithms and evaluate BEDROCK cleanly against **only canonical published SOTA & academic baselines** implemented causally in [`sota_baselines.py`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/sota_baselines.py) and [`grid_engine.py`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/grid_engine.py):
+We remove all ad-hoc or intermediate algorithms and evaluate BEDROCK cleanly against **only canonical published SOTA & academic baselines** implemented causally in [`sota_baselines.py`](https://github.com/bababyVN/BEDROCK/blob/main/sota_baselines.py) and [`grid_engine.py`](https://github.com/bababyVN/BEDROCK/blob/main/grid_engine.py):
 
 1. **`Buy_Hold`:** Passive 100% buy-and-hold benchmark minus initial entry fee.
 2. **`GeoGrid_2pct`:** Compounding 2% geometric market-making grid (`grid_engine.py`, BTC 5m).
@@ -218,7 +218,7 @@ We remove all ad-hoc or intermediate algorithms and evaluate BEDROCK cleanly aga
 - **Fixed Income (1):** `TLT`
 - **Illiquid Digital Skins / High-Friction (5):** `CS2_AK_Redline`, `CS2_AK_Asiimov`, `CS2_AWP_Fever`, `CS2_GloveCase`, `CS2_RMR2020`
 
-Each asset is evaluated across **4 Topologies** ($49 \times 4 = 196$ independent path series), reproduced cleanly via [`run_sota_benchmarks.py`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/run_sota_benchmarks.py).
+Each asset is evaluated across **4 Topologies** ($49 \times 4 = 196$ independent path series), reproduced cleanly via [`run_sota_benchmarks.py`](https://github.com/bababyVN/BEDROCK/blob/main/run_sota_benchmarks.py).
 
 ---
 
@@ -226,7 +226,7 @@ Each asset is evaluated across **4 Topologies** ($49 \times 4 = 196$ independent
 
 ### 7.1 High-Resolution Benchmark: BTC-USDT 5-Minute (2017–2026) Across All 4 Topologies
 
-Source: [`paper/results/btc_4topologies_sota_vs_bedrock.csv`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/paper/results/btc_4topologies_sota_vs_bedrock.csv)
+Source: [`paper/results/btc_4topologies_sota_vs_bedrock.csv`](https://github.com/bababyVN/BEDROCK/blob/main/paper/results/btc_4topologies_sota_vs_bedrock.csv)
 
 | Strategy | **1. $P$ Real (2017–2026)** | **2. $1/P$ Bear Mirror** | **3. Mountain ($P \to 1/P$)** | **4. Valley ($1/P \to P$)** | Worst MaxDD% (across 4T) | Liq Count |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -249,7 +249,7 @@ Source: [`paper/results/btc_4topologies_sota_vs_bedrock.csv`](file:///C:/Users/W
 
 ### 7.2 Aggregate Performance Across All 49 Assets (196 Causal Benchmarks)
 
-Source: [`paper/results/assets_all49_sota_summary.csv`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/paper/results/assets_all49_sota_summary.csv)
+Source: [`paper/results/assets_all49_sota_summary.csv`](https://github.com/bababyVN/BEDROCK/blob/main/paper/results/assets_all49_sota_summary.csv)
 
 | Topology | Strategy | GeoMean | Median | AvgMaxDD% | Lose (<1x) | BeatHold (/49) | Liq |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -300,7 +300,7 @@ Source: [`paper/results/assets_all49_sota_summary.csv`](file:///C:/Users/Windows
 
 ### 7.3 Ten Representative Multi-Asset Case Studies (All 4 Topologies)
 
-Extracted directly from [`paper/results/assets_49_sota_vs_bedrock.csv`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/paper/results/assets_49_sota_vs_bedrock.csv) covering Gold (`PAXG`), Silver (`SLV`), Meme (`DOGE`, `PEPE`), L1 Altcoins (`ETH`, `SOL`), High-Beta & Mega-Cap Equities (`NVDA`, `TSLA`), Penny/Mining (`RIOT`), and Index (`SPY`):
+Extracted directly from [`paper/results/assets_49_sota_vs_bedrock.csv`](https://github.com/bababyVN/BEDROCK/blob/main/paper/results/assets_49_sota_vs_bedrock.csv) covering Gold (`PAXG`), Silver (`SLV`), Meme (`DOGE`, `PEPE`), L1 Altcoins (`ETH`, `SOL`), High-Beta & Mega-Cap Equities (`NVDA`, `TSLA`), Penny/Mining (`RIOT`), and Index (`SPY`):
 
 | Asset (Cat.) | Topo | Hold | Faber200 | TSMOM | VolMgd | Shannon | EG98 | 1.5xLev | BEDROCK | MX | Aurum | MAX |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -351,7 +351,7 @@ Notice the transparent honesty predicted in Section 4.6:
 
 ### 7.4 Execution Latency, Slippage, & Fee Stress Tests (BTC 5-Minute)
 
-Source: [`paper/results/latency_slippage_stress_btc5m.csv`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/paper/results/latency_slippage_stress_btc5m.csv)
+Source: [`paper/results/latency_slippage_stress_btc5m.csv`](https://github.com/bababyVN/BEDROCK/blob/main/paper/results/latency_slippage_stress_btc5m.csv)
 
 | Scenario | Delay Bars | Fee Rate ($\tau$) | `BEDROCK` Mult (MaxDD%, Trades) | `BEDROCK_MX` Mult (MaxDD%, Trades) |
 | :--- | :---: | :---: | :---: | :---: |
@@ -368,7 +368,7 @@ Even under **+1 full day (`288` bars) information latency combined with $30\text
 
 ### 7.5 20-Year Unseen Future Stress Test (300 Synthetic Worlds, 2026–2046)
 
-Source: [`paper/results/future_20yr_montecarlo_summary.csv`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/paper/results/future_20yr_montecarlo_summary.csv), reproduced by [`run_future_20yr_mc_test.py`](file:///C:/Users/Windows/.gemini/antigravity/scratch/btc_grid_backtest/run_future_20yr_mc_test.py) (`N = 50` 20-year daily paths per synthetic world, `0` liquidations across all 300 paths):
+Source: [`paper/results/future_20yr_montecarlo_summary.csv`](https://github.com/bababyVN/BEDROCK/blob/main/paper/results/future_20yr_montecarlo_summary.csv), reproduced by [`run_future_20yr_mc_test.py`](https://github.com/bababyVN/BEDROCK/blob/main/run_future_20yr_mc_test.py) (`N = 50` 20-year daily paths per synthetic world, `0` liquidations across all 300 paths):
 
 | Synthetic 20-Year Future World | Strategy | GeoMean | Median | P10 | P90 | AvgMaxDD% | Profitable% | BeatHold (/50) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

@@ -6,6 +6,7 @@
 
 **BEDROCK** is a strictly causal ($\mathcal{F}_{t-1}$), formally verified quantitative portfolio controller designed to compound wealth robustly across opposing market topologies: real history ($P$), inverted bear mirrors ($1/P$), stitched Mountain boom-busts ($P \to 1/P$), and Valley crash-recoveries ($1/P \to P$).
 
+- **Repository:** [https://github.com/bababyVN/BEDROCK](https://github.com/bababyVN/BEDROCK)
 - **Paper (Markdown):** [`paper/BEDROCK_Paper.md`](paper/BEDROCK_Paper.md)
 - **Paper (LaTeX Manuscript):** [`paper/BEDROCK_Paper.tex`](paper/BEDROCK_Paper.tex)
 - **Formal Lean 4 Proofs:** [`proofs/BEDROCK.lean`](proofs/BEDROCK.lean) (`lean.exe proofs/BEDROCK.lean` → exit code `0`, `0 sorry`)
