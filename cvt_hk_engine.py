@@ -668,7 +668,7 @@ def _compute_cvt_signal_series(
 
 
 @njit(cache=True)
-def _sim_cvt_unified(
+def _sim_cvt_unified_core(
     ts_ms: np.ndarray,
     o_p: np.ndarray,
     h_p: np.ndarray,
@@ -701,7 +701,9 @@ def _sim_cvt_unified(
     fee_rate: float,
     maint_ml: float,
     cap: float,
-    start_idx: int = 0,
+    start_idx: int,
+    use_flows: bool,
+    cash_flows: np.ndarray,
 ):
     n = o_p.shape[0]
     eq_c = np.empty(n, np.float64)
@@ -732,6 +734,11 @@ def _sim_cvt_unified(
             w_p_tgt[i] = 0.0
             w_r_tgt[i] = 0.0
             continue
+
+        if use_flows and i > s0 and cash_flows[i] > 0.0:
+            dep = cash_flows[i]
+            usdt += dep
+            ew_basis_eq += dep
 
         cur_hour = ts_ms[i] // 3600000
         if cur_hour > last_hour:
@@ -865,6 +872,50 @@ def _sim_cvt_unified(
         eq_c[i] = max(0.0, usdt + qty_p * cc + (qty_r * c_r[i] if enable_reserve else 0.0))
 
     return eq_c, w_p_tgt, w_r_tgt, liquidated, max_l_used, trades, total_fees
+
+
+@njit(cache=True)
+def _sim_cvt_unified(
+    ts_ms: np.ndarray,
+    o_p: np.ndarray,
+    h_p: np.ndarray,
+    l_p: np.ndarray,
+    c_p: np.ndarray,
+    tw_p_spot: np.ndarray,
+    eb_p: np.ndarray,
+    sch_p: np.ndarray,
+    te_p: np.ndarray,
+    pl_p: np.ndarray,
+    d_ratio_p: np.ndarray,
+    hk_raw_p: np.ndarray,
+    kal_sig_p: np.ndarray,
+    jump_sh_p: np.ndarray,
+    borrow_apy_p: np.ndarray,
+    enable_reserve: bool,
+    o_r: np.ndarray,
+    c_r: np.ndarray,
+    tw_r_spot: np.ndarray,
+    eb_r: np.ndarray,
+    reserve_valid: np.ndarray,
+    enable_turbo: bool,
+    max_leverage: float,
+    use_cushion_pyramid: bool,
+    epc_cash: float,
+    epc_stake_p: float,
+    epc_stake_r: float,
+    fee_rate: float,
+    maint_ml: float,
+    cap: float,
+    start_idx: int = 0,
+):
+    return _sim_cvt_unified_core(
+        ts_ms, o_p, h_p, l_p, c_p, tw_p_spot, eb_p, sch_p, te_p, pl_p, d_ratio_p,
+        hk_raw_p, kal_sig_p, jump_sh_p, borrow_apy_p,
+        enable_reserve, o_r, c_r, tw_r_spot, eb_r, reserve_valid,
+        enable_turbo, max_leverage, use_cushion_pyramid,
+        epc_cash, epc_stake_p, epc_stake_r, fee_rate, maint_ml, cap, start_idx,
+        False, np.empty(0, np.float64),
+    )
 
 
 def _extract_signals(feat: pd.DataFrame, cfg: CVTHKConfig) -> tuple:
@@ -1169,3 +1220,220 @@ BedrockConfig = CVTHKConfig
 BedrockBacktestResult = CVTBacktestResult
 run_bedrock_backtest = run_cvt_backtest
 run_bedrock_rs_backtest = run_cvt_rs_backtest
+
+
+def build_dca_cashflow_schedule(
+    timestamps: pd.Series,
+    start_idx: int,
+    recurring_amount: float,
+    cadence: str = "monthly",
+) -> np.ndarray:
+    """Build external deposit array aligned to bars starting after `start_idx`.
+
+    `cadence` may be `"monthly"` (first bar of each new calendar month),
+    `"biweekly"` (every 14d), `"weekly"` (every 7d), or `"none"`.
+    """
+    n = len(timestamps)
+    flows = np.zeros(n, dtype=np.float64)
+    if recurring_amount <= 0.0 or cadence == "none" or start_idx >= n - 1:
+        return flows
+
+    ts_utc = pd.to_datetime(timestamps, utc=True)
+    if cadence == "monthly":
+        prev_ym = (int(ts_utc.iloc[start_idx].year), int(ts_utc.iloc[start_idx].month))
+        for i in range(start_idx + 1, n):
+            t_i = ts_utc.iloc[i]
+            ym = (int(t_i.year), int(t_i.month))
+            if ym != prev_ym:
+                flows[i] = float(recurring_amount)
+                prev_ym = ym
+    else:
+        step_days = 7 if cadence == "weekly" else 14
+        last_dep_ts = ts_utc.iloc[start_idx]
+        for i in range(start_idx + 1, n):
+            if (ts_utc.iloc[i] - last_dep_ts).days >= step_days:
+                flows[i] = float(recurring_amount)
+                last_dep_ts = ts_utc.iloc[i]
+    return flows
+
+
+def run_bedrock_dca_backtest(
+    primary_df: pd.DataFrame,
+    cfg: BedrockConfig,
+    initial_capital: float = 10_000.0,
+    monthly_deposit: float = 10_000.0,
+    cadence: str = "monthly",
+    trade_start: pd.Timestamp | str | None = None,
+    reserve_df: pd.DataFrame | None = None,
+    reserve_trading_days_yr: float | None = None,
+    borrow_apy_series: pd.Series | None = None,
+) -> dict:
+    """Run any BEDROCK variant with continuous `trade_start` Warm-Start + DCA salary deposits.
+
+    Returns a dictionary containing summary stats (`multiplier_moic`, `final_equity`,
+    `total_deposited`, `net_profit`, `hold_final_equity`, `hold_moic`, `max_dd_pct`,
+    `liquidated`, `max_leverage_used`, `trade_count`) and a full bar-by-bar `ledger` DataFrame.
+    """
+    feat_p = prepare_cvt_features(
+        primary_df,
+        trading_days_yr=cfg.trading_days_yr,
+        enable_1h_osc=cfg.enable_1h_osc,
+        staking_apy=cfg.staking_apy,
+        default_borrow_apy=cfg.borrow_apy,
+        borrow_apy_series=borrow_apy_series,
+    )
+    ts_ms, o, tw_s, eb, sch, te, pl, d_rat = _extract_signals(feat_p, cfg)
+    h = np.ascontiguousarray(feat_p["high"].to_numpy(float))
+    l = np.ascontiguousarray(feat_p["low"].to_numpy(float))
+    c = np.ascontiguousarray(feat_p["close"].to_numpy(float))
+    n = len(c)
+    s0 = _resolve_start_idx(feat_p["timestamp"], trade_start)
+
+    flows = build_dca_cashflow_schedule(feat_p["timestamp"], s0, monthly_deposit, cadence=cadence)
+    use_flows = bool(np.any(flows > 0.0))
+
+    en_res = bool(cfg.enable_reserve_gold and reserve_df is not None and not reserve_df.empty)
+    if en_res:
+        r_tdy = reserve_trading_days_yr if reserve_trading_days_yr is not None else cfg.trading_days_yr
+        feat_r = prepare_cvt_features(
+            reserve_df,
+            trading_days_yr=r_tdy,
+            enable_1h_osc=cfg.enable_1h_osc,
+            staking_apy=cfg.reserve_staking_apy,
+            default_borrow_apy=cfg.borrow_apy,
+        )
+        _, _, tw_r, ebr, _, _, _, _ = _extract_signals(
+            feat_r,
+            CVTHKConfig(
+                adaptive_horizon=cfg.adaptive_horizon,
+                enable_1h_osc=cfg.enable_1h_osc,
+                trading_days_yr=r_tdy,
+                candles_per_day=cfg.candles_per_day,
+                fee_rate=cfg.fee_rate,
+            ),
+        )
+        r_df_sig = pd.DataFrame(
+            {
+                "timestamp": feat_r["timestamp"],
+                "o_r": feat_r["open"].to_numpy(float),
+                "c_r": feat_r["close"].to_numpy(float),
+                "tw_r": tw_r,
+                "eb_r": ebr,
+            }
+        ).set_index("timestamp")
+        p_idx = feat_p["timestamp"]
+        r_start = feat_r["timestamp"].iloc[0]
+        aligned = r_df_sig.reindex(p_idx, method="ffill")
+        valid_mask = (p_idx >= r_start) & aligned["c_r"].notna().to_numpy()
+        o_r_arr = np.ascontiguousarray(aligned["o_r"].fillna(1.0).to_numpy(float))
+        c_r_arr = np.ascontiguousarray(aligned["c_r"].fillna(1.0).to_numpy(float))
+        tw_r_arr = np.ascontiguousarray(aligned["tw_r"].fillna(0.0).to_numpy(float))
+        eb_r_arr = np.ascontiguousarray(aligned["eb_r"].fillna(0.005).to_numpy(float))
+        valid_arr = np.ascontiguousarray(valid_mask.to_numpy(bool))
+    else:
+        dz = np.zeros(n, np.float64)
+        o_r_arr = c_r_arr = tw_r_arr = eb_r_arr = dz
+        valid_arr = np.zeros(n, np.bool_)
+
+    candles_yr = cfg.trading_days_yr * cfg.candles_per_day
+    eq, wp, wr, liq, max_l, tr, fees = _sim_cvt_unified_core(
+        ts_ms, o, h, l, c,
+        tw_s, eb, sch, te, pl, d_rat,
+        np.ascontiguousarray(feat_p["hk_raw"].to_numpy(float)),
+        np.ascontiguousarray(feat_p["kal_sig"].to_numpy(float)),
+        np.ascontiguousarray(feat_p["jump_share"].to_numpy(float)),
+        np.ascontiguousarray(feat_p["borrow_apy"].to_numpy(float)),
+        en_res, o_r_arr, c_r_arr, tw_r_arr, eb_r_arr, valid_arr,
+        cfg.enable_turbo, cfg.max_leverage if cfg.enable_turbo else 1.0, cfg.use_cushion_pyramid,
+        cfg.cash_earn_apy / candles_yr,
+        cfg.staking_apy / candles_yr,
+        cfg.reserve_staking_apy / candles_yr,
+        cfg.fee_rate, cfg.maint_ml, float(initial_capital), s0,
+        use_flows, flows,
+    )
+
+    # Exact DCA Buy & Hold benchmark on identical deposit schedule
+    m = n - s0
+    dep_sub = flows[s0:].copy()
+    dep_sub[0] += float(initial_capital)
+    dep_cum = np.cumsum(dep_sub)
+
+    bh_eq = np.empty(m, dtype=np.float64)
+    qty_bh = (float(initial_capital) * (1.0 - cfg.fee_rate)) / max(o[s0], 1e-12)
+    epc_stk = cfg.staking_apy / candles_yr
+    for idx in range(m):
+        j = s0 + idx
+        if qty_bh > 0.0 and epc_stk > 0.0:
+            qty_bh += qty_bh * epc_stk
+        if idx > 0 and flows[j] > 0.0:
+            qty_bh += (flows[j] * (1.0 - cfg.fee_rate)) / max(o[j], 1e-12)
+        bh_eq[idx] = qty_bh * c[j]
+
+    eq_sub = eq[s0:]
+    wp_sub = wp[s0:]
+    wr_sub = wr[s0:]
+    wc_sub = np.maximum(0.0, 1.0 - wp_sub - wr_sub)
+
+    # Contribution-adjusted drawdown (wealth vs cumulative peak net gain / total equity peak)
+    pk = np.maximum.accumulate(eq_sub)
+    dd_pct = np.maximum(0.0, (pk - eq_sub) / np.maximum(pk, 1e-9)) * 100.0
+    pk_bh = np.maximum.accumulate(bh_eq)
+    dd_bh_pct = np.maximum(0.0, (pk_bh - bh_eq) / np.maximum(pk_bh, 1e-9)) * 100.0
+
+    regimes = []
+    for k in range(s0, n):
+        w_k = wp[k]
+        if sch[k] or w_k < 0.15:
+            regimes.append("BEAR")
+        elif cfg.enable_turbo and w_k > 1.02:
+            regimes.append("TURBO")
+        elif pl[k] > 0.55:
+            regimes.append("LAMINAR_BULL")
+        else:
+            regimes.append("CHOP_SHANNON")
+
+    ledger = pd.DataFrame(
+        {
+            "timestamp": feat_p["timestamp"].iloc[s0:].reset_index(drop=True),
+            "open": o[s0:],
+            "close": c[s0:],
+            "deposit": dep_sub,
+            "deposited_cum": dep_cum,
+            "equity": eq_sub,
+            "hold_equity": bh_eq,
+            "net_profit": eq_sub - dep_cum,
+            "hold_net_profit": bh_eq - dep_cum,
+            "moic": eq_sub / np.maximum(dep_cum, 1e-9),
+            "hold_moic": bh_eq / np.maximum(dep_cum, 1e-9),
+            "vs_initial_x": eq_sub / max(float(initial_capital), 1e-9),
+            "w_primary": wp_sub,
+            "w_gold": wr_sub,
+            "w_cash": wc_sub,
+            "regime": regimes,
+            "dd_pct": dd_pct,
+            "hold_dd_pct": dd_bh_pct,
+        }
+    )
+
+    tot_dep = float(dep_cum[-1])
+    fin_eq = float(eq_sub[-1])
+    hold_fin = float(bh_eq[-1])
+    return {
+        "model": bedrock_variant_name(cfg, force_reserve=en_res),
+        "initial_capital": float(initial_capital),
+        "total_deposited": tot_dep,
+        "final_equity": fin_eq,
+        "net_profit": fin_eq - tot_dep,
+        "moic": fin_eq / max(tot_dep, 1e-9),
+        "vs_initial_x": fin_eq / max(float(initial_capital), 1e-9),
+        "hold_final_equity": hold_fin,
+        "hold_net_profit": hold_fin - tot_dep,
+        "hold_moic": hold_fin / max(tot_dep, 1e-9),
+        "max_dd_pct": float(np.max(dd_pct)),
+        "hold_max_dd_pct": float(np.max(dd_bh_pct)),
+        "liquidated": bool(liq),
+        "max_leverage_used": float(max_l),
+        "trade_count": int(tr),
+        "total_fees_usd": float(fees),
+        "ledger": ledger,
+    }
