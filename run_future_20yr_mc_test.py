@@ -105,7 +105,7 @@ def gen_moderate_future(n: int, rng: np.random.Generator) -> pd.DataFrame:
     return _ohlcv_from_closes(c, np.full(n, dv), rng)
 
 
-def gen_shuffled_real_future(n: int, rng: np.random.Generator, log_ret_pools: list[np.ndarray]) -> pd.DataFrame:
+def gen_shuffled_real_future(n: int, rng: np.random.Generator, log_ret_pools: list[np.ndarray], demean: bool = False) -> pd.DataFrame:
     pool = log_ret_pools[int(rng.integers(0, len(log_ret_pools)))]
     blk = 14
     chunks = []
@@ -116,8 +116,7 @@ def gen_shuffled_real_future(n: int, rng: np.random.Generator, log_ret_pools: li
         chunks.append(seg)
         tot += len(seg)
     lr = np.concatenate(chunks)[:n]
-    # Center 50% of runs slightly downward to remove historical bull bias completely
-    if rng.random() < 0.5:
+    if demean or rng.random() < 0.5:
         lr = lr - float(np.mean(lr))
     c = 100.0 * np.exp(np.cumsum(lr))
     dv = np.full(n, max(0.015, float(np.std(lr))))
@@ -132,14 +131,15 @@ def main() -> None:
         pools.append(np.log(d / d.shift(1)).dropna().to_numpy(float))
 
     n_days = 365 * 20  # Exact 20 years!
-    # Pre-generate exact identical 300 worlds so 4% APY vs 0% APY runs compare on identical paths
+    # Pre-generate exact identical 350 worlds so 4% APY vs 0% APY runs compare on identical paths
     rng = np.random.default_rng(2026)
     world_specs = [
         ("1. ZeroDrift_RW (20y, mu=0%)", 50, lambda r: gen_zero_drift_rw(n_days, r)),
         ("2. Flat_OU_Chop (20y, range)", 50, lambda r: gen_ou_flat_chop(n_days, r)),
         ("3. Markov_BullBear+Jumps(20y)", 50, lambda r: gen_markov_regime_jump(n_days, r)),
         ("4. Lost_Decade_Bear (20y,-91%)", 50, lambda r: gen_lost_decade_bear(n_days, r)),
-        ("5. Shuffled_Bootstrap (20y)", 50, lambda r: gen_shuffled_real_future(n_days, r, pools)),
+        ("5. Shuffled_Bootstrap (20y)", 50, lambda r: gen_shuffled_real_future(n_days, r, pools, False)),
+        ("5b.DeMeaned_Bootstrap(0%drft)", 50, lambda r: gen_shuffled_real_future(n_days, r, pools, True)),
         ("6. Moderate_Future (20y,+8%/y)", 50, lambda r: gen_moderate_future(n_days, r)),
     ]
     pre_paths = {w_name: [gen_fn(rng) for _ in range(count)] for w_name, count, gen_fn in world_specs}

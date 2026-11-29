@@ -207,9 +207,10 @@ def prepare_cvt_features(
     1H bucket for the sub-daily KERS oscillation Z-score).
     """
     out = df[["timestamp", "open", "high", "low", "close"]].copy()
+    out["volume"] = df["volume"].fillna(1.0).astype(float) if "volume" in df.columns else 1.0
     out["timestamp"] = pd.to_datetime(out["timestamp"], utc=True)
     out = out.sort_values("timestamp").drop_duplicates("timestamp").reset_index(drop=True)
-    vol_col = df["volume"].fillna(1.0).astype(float) if "volume" in df.columns else pd.Series(1.0, index=df.index)
+    vol_col = out["volume"]
 
     is_intraday = len(out) > (out["timestamp"].dt.normalize().nunique() * 2)
     tmp = pd.DataFrame(

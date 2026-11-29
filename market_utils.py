@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -170,7 +171,38 @@ def make_valley_mirror(df: pd.DataFrame) -> pd.DataFrame:
     return out[["timestamp", "open", "high", "low", "close", "volume"]].reset_index(drop=True)
 
 
-def full_stats(curve: np.ndarray, cap: float, yrs: float) -> dict:
+def transform_gold_for_topology(df_prim: pd.DataFrame, gold_df: pd.DataFrame, tp_name: str) -> pd.DataFrame:
+    """Apply matched topological transform to the Gold reserve across P, 1/P, Mountain, and Valley.
+
+    Prevents un-inverted bull Gold from biasing inverted (1/P) or cycle (Mtn/Val) tests,
+    while guaranteeing strictly non-overlapping monotone timestamps for Mountain/Valley legs.
+    """
+    if tp_name.startswith("1.") or tp_name == "P_Real":
+        return gold_df
+    g0 = gold_df.copy()
+    g0["timestamp"] = pd.to_datetime(g0["timestamp"], utc=True)
+    if tp_name.startswith("2.") or tp_name == "1/P_Inv":
+        return invert_ohlcv(g0)
+    t_p0 = pd.to_datetime(df_prim["timestamp"].iloc[0], utc=True)
+    t_p1 = pd.to_datetime(df_prim["timestamp"].iloc[-1], utc=True)
+    dt_step = pd.to_datetime(df_prim["timestamp"].iloc[1], utc=True) - t_p0
+    span = (t_p1 - t_p0) + dt_step
+    g_inv = invert_ohlcv(g0)
+    if tp_name.startswith("3.") or "Mtn" in tp_name or "Mountain" in tp_name:
+        leg1 = g0[g0["timestamp"] <= t_p1].copy()
+        leg2 = g_inv[g_inv["timestamp"] >= t_p0].copy()
+        leg2["timestamp"] = leg2["timestamp"] + span
+        leg2 = leg2[leg2["timestamp"] > t_p1]
+        return pd.concat([leg1, leg2], ignore_index=True).sort_values("timestamp").drop_duplicates("timestamp").reset_index(drop=True)
+    # Valley (1/P -> P)
+    leg1 = g_inv[g_inv["timestamp"] <= t_p1].copy()
+    leg2 = g0[g0["timestamp"] >= t_p0].copy()
+    leg2["timestamp"] = leg2["timestamp"] + span
+    leg2 = leg2[leg2["timestamp"] > t_p1]
+    return pd.concat([leg1, leg2], ignore_index=True).sort_values("timestamp").drop_duplicates("timestamp").reset_index(drop=True)
+
+
+def full_stats(curve: np.ndarray, cap: float, yrs: float, cpd: float = 1.0, tdy: float = 365.0) -> dict:
     final_v = float(curve[-1])
     mult = final_v / cap
     net_pct = (mult - 1.0) * 100.0
@@ -180,6 +212,21 @@ def full_stats(curve: np.ndarray, cap: float, yrs: float) -> dict:
     max_dd = float(np.max(dd) * 100.0)
     avg_dd = float(np.mean(dd) * 100.0)
     calmar = net_pct / max(max_dd, 1e-6)
+
+    step = max(1, int(round(cpd)))
+    d_eq = curve[::step]
+    if len(d_eq) >= 5:
+        r_d = np.diff(d_eq) / np.maximum(d_eq[:-1], 1e-12)
+        sd = float(np.std(r_d))
+        down = np.minimum(0.0, r_d)
+        ds = float(np.sqrt(np.mean(down * down)))
+        mu_d = float(np.mean(r_d))
+        sharpe = (mu_d / sd * math.sqrt(tdy)) if sd > 1e-12 else 0.0
+        sortino = (mu_d / ds * math.sqrt(tdy)) if ds > 1e-12 else 0.0
+    else:
+        sharpe = 0.0
+        sortino = 0.0
+
     return {
         "Mult": mult,
         "FinalM": final_v / 1e6,
@@ -188,6 +235,8 @@ def full_stats(curve: np.ndarray, cap: float, yrs: float) -> dict:
         "AvgDD%": avg_dd,
         "MaxDD%": max_dd,
         "Calmar": calmar,
+        "Sharpe": sharpe,
+        "Sortino": sortino,
     }
 
 

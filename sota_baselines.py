@@ -304,35 +304,35 @@ def evaluate_sota_baselines(
 
     results: dict[str, dict] = {}
     bh = ((cap * (1.0 - fee_rate)) / float(o[0])) * c
-    results["Buy_Hold"] = {**full_stats(bh, cap, yrs), "Liq": False}
+    results["Buy_Hold"] = {**full_stats(bh, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": False}
 
     # Faber 200-SMA
     w_sma_arr = _align(w_sma)
     eq_sma, lq_sma = _sim_weight_series(ts_ms, o, h, l, c, w_sma_arr, np.full(n, 0.01), 1.0, epc_cash, epc_stk, borrow_apy, fee_rate, 1.10, cap)
-    results["SMA200_Faber"] = {**full_stats(eq_sma, cap, yrs), "Liq": bool(lq_sma)}
+    results["SMA200_Faber"] = {**full_stats(eq_sma, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": bool(lq_sma)}
 
     # TSMOM (Moskowitz et al. 2012)
     w_ts_arr = _align(w_tsmom)
     eq_ts, lq_ts = _sim_weight_series(ts_ms, o, h, l, c, w_ts_arr, np.full(n, 0.015), 1.0, epc_cash, epc_stk, borrow_apy, fee_rate, 1.10, cap)
-    results["TSMOM_MOP12"] = {**full_stats(eq_ts, cap, yrs), "Liq": bool(lq_ts)}
+    results["TSMOM_MOP12"] = {**full_stats(eq_ts, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": bool(lq_ts)}
 
     # Volatility-Managed Momentum (Moreira & Muir 2017)
     w_vm_arr = _align(w_volm)
     eq_vm, lq_vm = _sim_weight_series(ts_ms, o, h, l, c, w_vm_arr, np.full(n, 0.015), 1.0, epc_cash, epc_stk, borrow_apy, fee_rate, 1.10, cap)
-    results["VolManaged_MM17"] = {**full_stats(eq_vm, cap, yrs), "Liq": bool(lq_vm)}
+    results["VolManaged_MM17"] = {**full_stats(eq_vm, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": bool(lq_vm)}
 
     # Fernholz / Shannon 50/50 Constant-Mix
     eq_sh, lq_sh = _sim_weight_series(ts_ms, o, h, l, c, np.full(n, 0.50), np.full(n, 0.02), 1.0, epc_cash, epc_stk, borrow_apy, fee_rate, 1.10, cap)
-    results["Shannon_50_50"] = {**full_stats(eq_sh, cap, yrs), "Liq": bool(lq_sh)}
+    results["Shannon_50_50"] = {**full_stats(eq_sh, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": bool(lq_sh)}
 
     # Helmbold et al. (1998) Exponentiated Gradient (Cover Universal family)
     eq_eg = _sim_eg_universal(o, c, epc_cash, epc_stk, fee_rate, cap, eta=0.05, band=0.015)
-    results["EG_Universal98"] = {**full_stats(eq_eg, cap, yrs), "Liq": False}
+    results["EG_Universal98"] = {**full_stats(eq_eg, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": False}
 
     # Ungated 1.50x Leveraged Trend (Faber 200-SMA with 1.50x Margin)
     w_sma_15 = w_sma_arr * 1.50
     eq_lev, lq_lev = _sim_weight_series(ts_ms, o, h, l, c, w_sma_15, np.full(n, 0.015), 1.50, epc_cash, epc_stk, borrow_apy, fee_rate, 1.10, cap)
-    results["SMA200_1.5x_Lev"] = {**full_stats(eq_lev, cap, yrs), "Liq": bool(lq_lev)}
+    results["SMA200_1.5x_Lev"] = {**full_stats(eq_lev, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": bool(lq_lev)}
 
     # Fair Gold-Reserve SOTA Overlays (identical idle-cash Gold reserve rule vs BEDROCK Aurum)
     if reserve_df is not None:
@@ -368,7 +368,7 @@ def evaluate_sota_baselines(
                 o_r, c_r, np.ascontiguousarray(aligned_r[wr_col].fillna(0.0).to_numpy(float)),
                 np.full(n, eb_r), res_valid, epc_cash, epc_stk, fee_rate, cap,
             )
-            results[kname] = {**full_stats(eq_au, cap, yrs), "Liq": bool(lq_au)}
+            results[kname] = {**full_stats(eq_au, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": bool(lq_au)}
 
         # Shannon 50% Primary / 50% Gold constant mix
         eq_sh_au, lq_sh_au = _sim_weight_series_with_gold(
@@ -376,6 +376,6 @@ def evaluate_sota_baselines(
             o_r, c_r, np.ones(n, np.float64),
             np.full(n, 0.02), res_valid, epc_cash, epc_stk, fee_rate, cap,
         )
-        results["Shannon_50_50_Au"] = {**full_stats(eq_sh_au, cap, yrs), "Liq": bool(lq_sh_au)}
+        results["Shannon_50_50_Au"] = {**full_stats(eq_sh_au, cap, yrs, cpd=candles_per_day, tdy=trading_days_yr), "Liq": bool(lq_sh_au)}
 
     return results
