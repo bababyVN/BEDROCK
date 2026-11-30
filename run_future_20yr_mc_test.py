@@ -160,7 +160,7 @@ def main() -> None:
             store_dd = {m: [] for m in models}
 
             for df_p in pre_paths[w_name]:
-                sota = evaluate_sota_baselines(df_p, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0002, cash_apy=cash_apy)
+                sota = evaluate_sota_baselines(df_p, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0002, cash_apy=cash_apy, include_ml_sota=False)
                 rb = run_bedrock_backtest(df_p, cfg_0)
                 rmx = run_bedrock_backtest(df_p, cfg_mx)
 

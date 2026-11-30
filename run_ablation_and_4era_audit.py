@@ -336,8 +336,8 @@ def main() -> None:
             sub_warm = btc if t1_s is None else btc[ts < pd.Timestamp(t1_s, tz="UTC")].reset_index(drop=True)
             sota = evaluate_sota_baselines(sub_ev, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=0.0010, cash_apy=capy)
             yrs_e = (sub_ev["timestamp"].iloc[-1] - sub_ev["timestamp"].iloc[0]).total_seconds() / (365.25 * 86400.0)
-            rb = run_bedrock_backtest(sub_warm, BedrockConfig(enable_turbo=False, enable_reserve_gold=False, enable_1h_osc=True, cash_earn_apy=capy, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=0.0010), trade_start=t0_s)
-            rmx = run_bedrock_backtest(sub_warm, BedrockConfig(enable_turbo=True, enable_reserve_gold=False, enable_1h_osc=True, cash_earn_apy=capy, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=0.0010), trade_start=t0_s)
+            rb = run_bedrock_backtest(sub_warm, BedrockConfig(enable_turbo=False, enable_reserve_gold=False, enable_1h_osc=False, cash_earn_apy=capy, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=0.0010), trade_start=t0_s)
+            rmx = run_bedrock_backtest(sub_warm, BedrockConfig(enable_turbo=True, enable_reserve_gold=False, enable_1h_osc=False, cash_earn_apy=capy, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=0.0010), trade_start=t0_s)
             fs_b = full_stats(rb.equity_curve, 1_000_000.0, yrs_e, cpd=288.0, tdy=365.0)
             fs_mx = full_stats(rmx.equity_curve, 1_000_000.0, yrs_e, cpd=288.0, tdy=365.0)
             row = {

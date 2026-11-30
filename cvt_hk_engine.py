@@ -28,7 +28,7 @@ class CVTHKConfig:
     adaptive_horizon: bool = False    # False -> Official U123+KERS (best 5m); True -> Full_IR_Auto {5..360d} (best 1m cold-start)
     max_leverage: float = 1.80        # Hard Black-Swan physical ceiling when enable_turbo=True (Lean Thm 15)
     use_cushion_pyramid: bool = True  # Require 60d realized profit buffer before unlocking > 1.0x
-    enable_1h_osc: bool = True        # Enable 1H intraday KERS oscillation harvesting on intraday bars
+    enable_1h_osc: bool = False       # Pruned from canonical default (adds ~1,230 trades with ~0 lift at >=10bps taker)
     staking_apy: float = 0.0          # Primary asset rental/staking yield (e.g. stETH 0.035, JitoSOL 0.065)
     reserve_staking_apy: float = 0.0  # Optional yield on reserve asset (0.0 for PAXG/GLD)
     cash_earn_apy: float = 0.04       # Yield on unallocated USD cash

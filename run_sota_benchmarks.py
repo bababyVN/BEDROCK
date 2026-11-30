@@ -38,6 +38,12 @@ from market_utils import (
     transform_gold_for_topology,
 )
 from sota_baselines import evaluate_sota_baselines
+from stat_tests import (
+    daily_returns_from_curve,
+    hansen_spa_test,
+    ledoit_wolf_sharpe_test,
+    probabilistic_and_deflated_sharpe,
+)
 
 CATEGORY_FEE_RATES = {
     "Stock": 0.0005,      # 5 bps liquid equity commission + half-spread
@@ -60,7 +66,7 @@ def eval_bedrock_4(
     fee: float = 0.0002,
     cash_apy: float = 0.04,
 ) -> dict[str, dict]:
-    use_1h = cpd > 2.0
+    use_1h = False  # Parsimonious canonical default (KERS_1H pruned via Ablation at >=10bps taker)
     cap = 1_000_000.0
     yrs = (pd.to_datetime(df["timestamp"].iloc[-1]) - pd.to_datetime(df["timestamp"].iloc[0])).total_seconds() / (365.25 * 86400.0)
     out: dict[str, dict] = {}
@@ -81,7 +87,7 @@ def eval_bedrock_4(
         )
         r = run_bedrock_rs_backtest(df, gold_df, cfg, reserve_trading_days_yr=365.0) if res_au else run_bedrock_backtest(df, cfg)
         fs = full_stats(r.equity_curve, cap, yrs, cpd=cpd, tdy=tdy)
-        out[name] = {**fs, "Liq": bool(r.liquidated)}
+        out[name] = {**fs, "Liq": bool(r.liquidated), "Curve": r.equity_curve}
     return out
 
 
@@ -101,10 +107,12 @@ def run_btc_5m_sota_showdown() -> None:
     cap = 1_000_000.0
     order = [
         "Buy_Hold", "GeoGrid_2pct", "SMA200_Faber", "TSMOM_MOP12", "VolManaged_MM17",
-        "Shannon_50_50", "EG_Universal98", "SMA200_1.5x_Lev", "BEDROCK", "BEDROCK_MX",
+        "Shannon_50_50", "EG_Universal98", "ONS_OLPS06", "HMM_Regime20", "DMN_LSTM19",
+        "SMA200_1.5x_Lev", "BEDROCK", "BEDROCK_MX",
         "SMA200_Faber_Au", "TSMOM_MOP12_Au", "VolManaged_MM17_Au", "Shannon_50_50_Au",
         "BEDROCK_Aurum", "BEDROCK_MAX",
     ]
+    stat_rows: list[dict] = []
 
     # Run (fee, cash_apy) combinations on P_Real + full 4-topology on (10 bps Taker @ 4%, 10 bps @ 0%, 2 bps @ 4%)
     for scenario_tag, fee, cash_apy, full_4t in [
@@ -119,7 +127,7 @@ def run_btc_5m_sota_showdown() -> None:
             df_t = mk_fn(btc)
             gold_t = transform_gold_for_topology(btc, paxg, tp_name)
             yrs = (df_t["timestamp"].iloc[-1] - df_t["timestamp"].iloc[0]).total_seconds() / (365.25 * 86400.0)
-            sota = evaluate_sota_baselines(df_t, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=fee, cash_apy=cash_apy, cap=cap, reserve_df=gold_t, reserve_trading_days_yr=365.0)
+            sota = evaluate_sota_baselines(df_t, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=fee, cash_apy=cash_apy, cap=cap, reserve_df=gold_t, reserve_trading_days_yr=365.0, return_curves=True)
 
             gcfg = GridConfig(name="GeoGrid_2pct", mode="percent", step=0.02, order_usd=20_000.0, tp_grids=1.0, fee_rate=fee, base_price=float(df_t["open"].iloc[0]))
             wg = run_wallet_backtest(df_t, gcfg, initial_capital=cap, compound_mode=True, min_order_usd=100.0, sample_every=288)
@@ -135,6 +143,25 @@ def run_btc_5m_sota_showdown() -> None:
 
             bmap = eval_bedrock_4(df_t, gold_t, tdy=365.0, cpd=288.0, fee=fee, cash_apy=cash_apy)
             merged = {**sota, **bmap}
+            if scenario_tag in ("Taker_10bps_4%APY", "Taker_10bps_0%APY"):
+                r_b = daily_returns_from_curve(merged["BEDROCK"]["Curve"], 288.0)
+                r_mx = daily_returns_from_curve(merged["BEDROCK_MX"]["Curve"], 288.0)
+                r_comp = {
+                    k: daily_returns_from_curve(merged[k]["Curve"], 288.0)
+                    for k in ("Buy_Hold", "SMA200_Faber", "TSMOM_MOP12", "VolManaged_MM17", "Shannon_50_50", "ONS_OLPS06", "HMM_Regime20", "DMN_LSTM19")
+                }
+                spa_b = hansen_spa_test(r_b, r_comp, n_boot=1000)
+                for sk, r_s in [("BEDROCK", r_b), ("BEDROCK_MX", r_mx), *[(k, r_comp[k]) for k in ("Buy_Hold", "TSMOM_MOP12", "Shannon_50_50", "ONS_OLPS06", "HMM_Regime20", "DMN_LSTM19")]]:
+                    dsr = probabilistic_and_deflated_sharpe(r_s, tdy=365.0, sr_bench_ann=0.0, n_trials=25)
+                    lw_vs_hold = ledoit_wolf_sharpe_test(r_s, r_comp["Buy_Hold"], tdy=365.0, n_boot=1000) if sk != "Buy_Hold" else {"dSR": 0.0, "z_lw": 0.0, "p_lw": 1.0}
+                    lw_b_vs_s = ledoit_wolf_sharpe_test(r_b, r_s, tdy=365.0, n_boot=1000) if sk not in ("BEDROCK", "BEDROCK_MX") else {"dSR": 0.0, "z_lw": 0.0, "p_lw": 1.0}
+                    stat_rows.append({
+                        "Scenario": scenario_tag, "Topology": tp_name, "Strategy": sk,
+                        "Sharpe": round(dsr["Sharpe"], 3), "PSR": round(dsr["PSR"], 4), "DSR_N25": round(dsr["DSR"], 4),
+                        "dSR_vs_Hold": round(lw_vs_hold["dSR"], 3), "LW_p_vs_Hold": round(lw_vs_hold["p_lw"], 4),
+                        "dSR_BEDROCK_vs_S": round(lw_b_vs_s["dSR"], 3), "LW_p_BEDROCK_vs_S": round(lw_b_vs_s["p_lw"], 4),
+                        "SPA_p_comp_gt_BEDROCK": round(spa_b["SPA_p_comp_gt_target"], 4) if sk == "BEDROCK" else float("nan"),
+                    })
             for sname in order:
                 d = merged[sname]
                 rec = {
@@ -154,6 +181,10 @@ def run_btc_5m_sota_showdown() -> None:
 
     pd.DataFrame(rows).to_csv(OUT_DIR / "btc_4topologies_sota_vs_bedrock.csv", index=False)
     pd.DataFrame(ablation_rows).to_csv(OUT_DIR / "btc_5m_fee_cash_ablation.csv", index=False)
+    df_stat = pd.DataFrame(stat_rows)
+    df_stat.to_csv(OUT_DIR / "statistical_significance_btc5m.csv", index=False)
+    print("\n=== BTC 5m STATISTICAL SIGNIFICANCE (Ledoit-Wolf, DSR N=25, Hansen SPA) ===")
+    print(df_stat[df_stat["Scenario"] == "Taker_10bps_0%APY"].to_string(index=False))
 
     # Print clean BTC 5m Taker 10bps (Realistic Headline) vs 0% APY summary
     df_all = pd.DataFrame(ablation_rows)
@@ -183,7 +214,8 @@ def run_all49_sota_showdown() -> None:
     ]
     strats = [
         "Buy_Hold", "SMA200_Faber", "TSMOM_MOP12", "VolManaged_MM17",
-        "Shannon_50_50", "EG_Universal98", "SMA200_1.5x_Lev", "BEDROCK", "BEDROCK_MX",
+        "Shannon_50_50", "EG_Universal98", "ONS_OLPS06", "HMM_Regime20", "DMN_LSTM19",
+        "SMA200_1.5x_Lev", "BEDROCK", "BEDROCK_MX",
         "SMA200_Faber_Au", "TSMOM_MOP12_Au", "VolManaged_MM17_Au", "Shannon_50_50_Au",
         "BEDROCK_Aurum", "BEDROCK_MAX",
     ]
@@ -238,7 +270,7 @@ def run_all49_sota_showdown() -> None:
                     "MedSharpe": round(med_sh, 2), "AvgMaxDD%": round(mdd, 2),
                     "Lose(<1x)": lose, "BeatHold": beat, "Liq": liq,
                 })
-                if s in ("Buy_Hold", "TSMOM_MOP12", "Shannon_50_50", "SMA200_1.5x_Lev", "BEDROCK", "BEDROCK_MX", "Shannon_50_50_Au", "BEDROCK_Aurum"):
+                if s in ("Buy_Hold", "TSMOM_MOP12", "Shannon_50_50", "ONS_OLPS06", "HMM_Regime20", "DMN_LSTM19", "SMA200_1.5x_Lev", "BEDROCK", "BEDROCK_MX", "Shannon_50_50_Au", "BEDROCK_Aurum"):
                     print(f"  [{int(round(cash_apy*100))}%] {tp_name:<12} {s:<17} Geo={geo:>6.2f}x Med={med:>6.2f}x(CAGR {med_cagr:>5.1f}%,Sh {med_sh:>4.2f}) DD={mdd:>5.1f}% >H={beat:>2}/49 Liq={liq}")
 
     pd.DataFrame(raw_rows).to_csv(OUT_DIR / "assets_49_sota_vs_bedrock.csv", index=False)
