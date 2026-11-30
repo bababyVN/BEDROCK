@@ -283,6 +283,52 @@ Val & \texttt{Shan} / \texttt{ONS} / \textbf{\texttt{BED}} & \textbf{10.1}/9.89/
 
 In 20-year synthetic futures at $0\%$ APY (50 paths/regime, Fig.~\ref{fig:mc20y}b), \texttt{BEDROCK} returns $1.50\text{x}$ ($71.0\%$ DD) on \texttt{ZeroDrift\_RW} (trailing \texttt{Shannon} $2.71\text{x}$ and \texttt{TSMOM} $1.64\text{x}$), collapses openly to $0.08\text{x}$ in stationary \texttt{Flat\_OU\_Chop} (confirming Theorem~\ref{thm:boundaries}(iii), vs.\ \texttt{Shannon} $2.04\text{x}$), and compounds $19.62\text{x}$ on a $100\%$ de-meaned BTC block bootstrap (\texttt{Buy\_Hold} $=0.99\text{x}$) vs.\ \texttt{Shannon} $12.27\text{x}$ and \texttt{TSMOM} $4.18\text{x}$. Across 4 chronological BTC~5m eras ($10\text{ bps}$, $0\%$ APY), \texttt{BEDROCK} generates positive returns in every era: 2017--2019 ($3.63\text{x}$ vs.\ Hold $1.69\text{x}$), 2020--2021 ($4.76\text{x}$ vs.\ $6.42\text{x}$), 2022--2023 bear ($1.11\text{x}$ vs.\ $0.91\text{x}$), and 2024--2026 ($1.43\text{x}$ vs.\ $1.40\text{x}$).
 
+\subsection{Liquidity Capacity (\texttt{ADV} Impact) \& Compute Budget}
+To evaluate real-world capital scalability beyond fixed fees, we impose a causal ($\mathcal{F}_{t-1}$) Almgren--Chriss square-root market impact penalty $\tau_{\text{eff}}(t) = \tau_{\text{class}} + 0.50\,\sigma_d(t-1)\sqrt{|\text{trade}_t|/\text{ADV}_{20}(t-1)}$ at bar open, capped at $2\%$ daily ADV on BTC~5m and $5\%$ daily ADV across the 49 daily series ($0\%$ APY, \texttt{run\_capacity\_and\_runtime\_audit.py}). Table~\ref{tab:capacity} shows BTC spot remains above passive \texttt{Buy\_Hold} ($13.92\text{x}$) up to $\$10\text{M}$ AUM ($15.36\text{x}$, Sharpe $1.01$, $+8.75\text{ bps}$ avg.\ impact) before liquidity caps degrade returns at $\$50\text{M}$--$\$250\text{M}$. Cross-sectionally, Equities/ETFs/Gold ($N=13$) remain immune up to $\$10\text{M}$ ($2.68\text{x}\to 2.56\text{x}$ GeoMean), whereas illiquid Meme/Web3/CS2 markets ($N=27$) decay toward $1.01\text{x}$ median at $\$10\text{M}$ ($+40.3\text{ bps}$ avg.\ impact), restricting illiquid venues strictly to $\$10\text{k}$--$\$100\text{k}$ deployments. Table~\ref{tab:runtime} confirms parsimonious compute efficiency: post-JIT, pruned \texttt{BEDROCK} executes $974{,}857$ BTC~5m bars in $1.153\text{s}$ and all 49 daily assets in $2.842\text{s}$ ($58.0\text{ ms/asset}$), $28\%$ faster than rolling PyTorch \texttt{DMN\_LSTM19} ($3.940\text{s}$).
+
+\begin{table}[t]
+\centering
+\caption{Capacity Audit ($0\%$ APY, Open Fills + Square-Root $\text{ADV}_{20}$ Impact).}
+\label{tab:capacity}
+\scriptsize
+\begin{tabular}{llcccc}
+\toprule
+Scope & AUM & Mult/Med & Sh & Slip (bps) & Cap \\
+\midrule
+BTC 5m ($2\%$ ADV) & $\$10\text{k}$   & 25.24x & 1.14 & $+0.35$ & 0 \\
+BTC 5m ($2\%$ ADV) & $\$1\text{M}$   & 22.77x & 1.11 & $+3.42$ & 11,262 \\
+BTC 5m ($2\%$ ADV) & $\$10\text{M}$  & \textbf{15.36x} & 1.01 & $+8.75$ & 100,705 \\
+BTC 5m ($2\%$ ADV) & $\$50\text{M}$  & 8.75x  & 0.86 & $+13.57$& 270,751 \\
+BTC 5m ($2\%$ ADV) & $\$250\text{M}$ & 4.88x  & 0.73 & $+18.82$& 582,666 \\
+\midrule
+All-49 ($5\%$ ADV) & $\$10\text{k}$  & 2.87x (Geo 2.71) & 0.55 & $+9.6$  & 6,427 \\
+All-49 ($5\%$ ADV) & $\$1\text{M}$  & 2.25x (Geo 2.90) & 0.48 & $+18.1$ & 19,483 \\
+All-49 ($5\%$ ADV) & $\$10\text{M}$ & 2.01x (Geo 2.61) & 0.51 & $+27.4$ & 27,058 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Post-JIT Wall-Clock Compute Budget (Single-Thread CPU).}
+\label{tab:runtime}
+\scriptsize
+\begin{tabular}{llcc}
+\toprule
+Dataset & Model & Total (s) & ms / Asset \\
+\midrule
+BTC 5m (974,857 bars) & \texttt{BEDROCK} (Pruned, 5m) & 1.153 & 1,152.6 \\
+BTC 5m (974,857 bars) & \texttt{ONS\_OLPS06} (Numba 5m)& 0.018 & 18.0 \\
+BTC 1D Resampled      & \texttt{HMM\_Regime20} / \texttt{DMN\_LSTM19} & 0.106 / 0.183 & 105.6 / 183.0 \\
+\midrule
+All-49 1D ($P_{\text{Real}}$) & \texttt{ONS\_OLPS06} (Numba) & 0.004 & 0.1 \\
+All-49 1D ($P_{\text{Real}}$) & \texttt{HMM\_Regime20} (EM causal) & 2.701 & 55.1 \\
+All-49 1D ($P_{\text{Real}}$) & \textbf{\texttt{BEDROCK}} (Pruned $O(T)$) & \textbf{2.842} & \textbf{58.0} \\
+All-49 1D ($P_{\text{Real}}$) & \texttt{DMN\_LSTM19} (PyTorch) & 3.940 & 80.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Limitations and Conclusion}
 Three honest limitations bound BEDROCK: (1) under $0\%$ APY, BTC $P$-only Sharpe advantage over passive \texttt{Buy\_Hold} sits at $p_{\text{LW}}=0.081$, making multi-topology cycles ($p=0.007$) and 49-asset evidence essential; (2) strict mean-reverting OU regimes trigger negative lag covariance ($0.08\text{x}$ over 20 years); and (3) smooth secular equities (\texttt{NVDA} $14.60\text{x}$ vs.\ Hold $65.22\text{x}$; \texttt{SPY} $2.41\text{x}$ vs.\ $3.85\text{x}$, Appendix~B) naturally out-compound risk-managed cash rules. Overall, combining Lean~4 structural guarantees with pruned causal filtering yields a parsimonious spot controller achieving zero liquidations across 196 daily tests and top cross-asset median risk-adjusted returns.
 
@@ -307,7 +353,7 @@ where $\Phi(u_1,u_2) = 2u_1(1-u_1)+2u_2(1-u_2)+u_1(1-u_2)+u_2(1-u_1)$. Positivit
 \section{Hyperparameters, Baselines, \& Asset Details}
 \label{app:details}
 
-Table~\ref{tab:params} summarizes fixed engine constants (perturbed $\pm 20\%$ in Fig.~\ref{fig:ablation}b). Modern baselines follow: \texttt{ONS\_OLPS06} updating Newton portfolio steps $w_{t+1} = \Pi_{[0,1]}(w_t + \frac{1}{\beta} A_t^{-1}\nabla_t)$ with $\eta=0, \beta=0.5, \delta=0.125$; \texttt{HMM\_Regime20} fitting causal expanding-window 2-state diagonal Gaussian HMM posteriors re-estimated monthly; and \texttt{DMN\_LSTM19} training a 1-layer causal LSTM (hidden size 16) minimizing negative daily Sharpe ratio on expanding/rolling causal features (normalized 5/20/60d log-returns, MACD-style trend, 20/60d EWMA vol). Table~\ref{tab:perasset} illustrates representative daily assets across all five classes ($4\%$ APY, realistic $5\text{--}500\text{ bps}$ fees).
+Table~\ref{tab:params} summarizes fixed engine constants (perturbed $\pm 20\%$ in Fig.~\ref{fig:ablation}b). Modern baselines follow: \texttt{ONS\_OLPS06} updating Newton portfolio steps $w_{t+1} = \Pi_{[0.01,0.99]}(w_t - \frac{1}{\beta a_t}\nabla_t)$ with $\beta=0.25$ and hysteresis band $b=0.015$; \texttt{HMM\_Regime20} fitting causal expanding-window 2-state diagonal Gaussian Mixture EM posteriors every 365 days over trailing 730-day returns ($p_{\text{stay}}=0.96$); and \texttt{DMN\_LSTM19} training a 1-layer causal LSTM (hidden size 10, 8 normalized causal log-return and MACD features) refit every 540 days over rolling 504-day windows minimizing fee-aware negative daily Sharpe ratio (12 Adam steps, $\text{lr}=0.03$). Table~\ref{tab:perasset} illustrates representative daily assets across all five classes ($4\%$ APY, realistic $5\text{--}500\text{ bps}$ fees).
 
 \begin{table}[t]
 \centering

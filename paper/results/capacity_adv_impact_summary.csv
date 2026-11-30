@@ -1,0 +1,23 @@
+Scope,Initial_AUM,GeoMean_or_Mult,Median,MedSharpe,AvgMaxDD%,AvgSlip_bps,CappedTradesOrBars
+BTC_5m (10bps+Impact),"$10,000",25.24,25.24,1.14,46.4,0.35,0
+BTC_5m (10bps+Impact),"$100,000",24.6,24.6,1.14,46.6,1.11,288
+BTC_5m (10bps+Impact),"$1,000,000",22.77,22.77,1.11,47.3,3.42,11262
+BTC_5m (10bps+Impact),"$10,000,000",15.36,15.36,1.01,49.7,8.75,100705
+BTC_5m (10bps+Impact),"$50,000,000",8.75,8.75,0.86,52.2,13.57,270751
+BTC_5m (10bps+Impact),"$250,000,000",4.88,4.88,0.73,48.0,18.82,582666
+All_49_Assets (5-500bps+Impact),"$10,000",2.71,2.87,0.55,61.0,9.6,6427
+Class_Crypto_Major (N=9),"$10,000",24.29,22.35,,,1.3,0
+Class_Equities/ETF/Cmdty (N=13),"$10,000",2.68,2.17,,,0.1,0
+Class_Illiquid_Meme_Web3_CS2 (N=27),"$10,000",1.32,1.12,,,16.9,0
+All_49_Assets (5-500bps+Impact),"$100,000",2.9,2.84,0.54,58.4,12.5,14126
+Class_Crypto_Major (N=9),"$100,000",22.78,21.7,,,4.0,0
+Class_Equities/ETF/Cmdty (N=13),"$100,000",2.66,2.17,,,0.4,0
+Class_Illiquid_Meme_Web3_CS2 (N=27),"$100,000",1.52,1.09,,,21.2,0
+All_49_Assets (5-500bps+Impact),"$1,000,000",2.9,2.25,0.48,54.0,18.1,19483
+Class_Crypto_Major (N=9),"$1,000,000",19.54,20.76,,,11.4,0
+Class_Equities/ETF/Cmdty (N=13),"$1,000,000",2.64,2.17,,,1.1,0
+Class_Illiquid_Meme_Web3_CS2 (N=27),"$1,000,000",1.61,1.06,,,28.5,0
+All_49_Assets (5-500bps+Impact),"$10,000,000",2.61,2.01,0.51,50.4,27.4,27058
+Class_Crypto_Major (N=9),"$10,000,000",14.38,10.81,,,24.2,0
+Class_Equities/ETF/Cmdty (N=13),"$10,000,000",2.56,2.15,,,2.7,0
+Class_Illiquid_Meme_Web3_CS2 (N=27),"$10,000,000",1.5,1.01,,,40.3,0

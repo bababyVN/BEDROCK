@@ -1,0 +1,9 @@
+Dataset,Model,Total_Sec,PerAsset_ms
+"BTC_5m (974,857 bars)",BEDROCK (Pruned O(T)),1.1526,1152.56
+"BTC_5m (974,857 bars)",ONS_OLPS06 (Numba 5m),0.018,17.96
+"BTC_5m (974,857 bars)",HMM_Regime20 (EM causal),0.1056,105.64
+"BTC_5m (974,857 bars)",DMN_LSTM19 (PyTorch train),0.183,182.96
+All_49_Assets (1D P_Real),BEDROCK (Pruned O(T)),2.842,58.0
+All_49_Assets (1D P_Real),ONS_OLPS06 (Numba),0.0035,0.07
+All_49_Assets (1D P_Real),HMM_Regime20 (EM causal),2.7006,55.11
+All_49_Assets (1D P_Real),DMN_LSTM19 (PyTorch train),3.9399,80.41

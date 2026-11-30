@@ -6,9 +6,10 @@
 - **Research Paper (LaTeX / PDF / Markdown):**
   - 2-Column Conference LaTeX: [`paper/BEDROCK_Paper.tex`](paper/BEDROCK_Paper.tex)
   - Compiled PDF: [`paper/BEDROCK_Paper.pdf`](paper/BEDROCK_Paper.pdf)
-  - Synchronized Markdown Report: [`paper/BEDROCK_Paper.md`](paper/BEDROCK_Paper.md)
+  - Full Technical Markdown: [`paper/BEDROCK_Paper.md`](paper/BEDROCK_Paper.md)
+  - **Reader-Friendly Guide (Tiếng Việt — Giải thích dễ hiểu & trung thực):** [`docs/BEDROCK_Explained_VN.md`](docs/BEDROCK_Explained_VN.md)
 - **Lean 4 Formal Safety Proofs (`0 sorry`):** [`proofs/BEDROCK.lean`](proofs/BEDROCK.lean) — proves `[0, 1]` spot bounds, zero ruin under finite fees, Lipschitz-2 smooth ramp gates, asymmetric trend exit, shock leverage ceilings, and exact zero-drift round-trip/OU failure conditions.
-- **Econometric Significance Tests:** [`stat_tests.py`](stat_tests.py) — Ledoit–Wolf (2008) Studentized Circular Block-Bootstrap Sharpe test, Bailey–López de Prado (2014) PSR/DSR, and Hansen (2005) SPA test.
+- **Econometric & Capacity Audits:** [`stat_tests.py`](stat_tests.py) (Ledoit–Wolf, PSR/DSR, Hansen SPA) & [`run_capacity_and_runtime_audit.py`](run_capacity_and_runtime_audit.py) (Square-Root ADV Market Impact + Compute Budget).
 
 ---
 
@@ -25,6 +26,8 @@ Based on component ablation ([`run_ablation_and_4era_audit.py`](run_ablation_and
 | **BTC 5m (`30 bps` Heavy Friction, $P$)** | **18.16x** (Sh `1.04`, DD `47.2%`) | `BEDROCK_MX` `21.01x` vs. `Buy_Hold` `13.89x`, `Faber200` `11.67x`. |
 | **49 Daily Assets (`5–500 bps`, $P_{\text{Real}}$)** | **2.93x Median** (Geo `3.28x`, Sh **0.69**, `0/196` Liq) | Highest median wealth & Sharpe (`Shannon` Geo `3.92x`, Med `2.57x`; `ONS` Med `2.76x`; `DMN_LSTM19` Med `1.95x`; `1.5x Lev` Liq `28/196` at `0%` APY). |
 | **20y Unseen Bootstrap (`De-Meaned`, `0%` APY)** | **19.62x GeoMean** (`Buy_Hold` = `0.99x`) | vs. `Shannon` `12.27x`, `TSMOM` `4.18x`. **Known weakness:** stationary `Flat_OU_Chop` drops to `0.08x` vs. `Shannon` `2.04x`. |
+| **Liquidity Capacity (`ADV` Sqrt Impact, `0%` APY)** | **15.36x @ `$10M` BTC** (`+8.75 bps`) · **2.01x Med** All-49 @ `$10M` | Beats `Buy_Hold` (`13.92x`) up to `$10M` on BTC; Equities/ETF (`2.68x->2.56x`) scale cleanly, while illiquid Meme/CS2 fall to `1.01x` Med (`+40.3 bps`). |
+| **Compute Budget (Post-JIT Single-Thread)** | **1.153s** (BTC 974,857 bars) · **2.842s** (All-49, `58.0 ms/asset`) | 28% faster than rolling PyTorch `DMN_LSTM19` on All-49 (`3.940s`, `80.4 ms/asset`) and comparable to causal `HMM_Regime20` (`2.701s`). |
 
 ---
 

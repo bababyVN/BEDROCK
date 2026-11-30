@@ -129,6 +129,22 @@ All theorems in [`proofs/BEDROCK.lean`](../proofs/BEDROCK.lean) (`0 sorry`) cert
 - **4-Era Chronological Split (`10 bps`, `0%` APY):** 2017–2019 (`3.63x` vs. Hold `1.69x`), 2020–2021 (`4.76x` vs. `6.42x`), 2022–2023 bear (`1.11x` vs. `0.91x`), and 2024–2026 (`1.43x` vs. `1.40x`).
 - **Component Pruning & $\pm 20\%$ Plateau:** `Base_Trend` ($44.68\times$ BTC, $1.42\times$ All-49 $P$) $\to$ full pruned `BEDROCK` ($34.13\times$ BTC, $3.93\times$ All-49 $P$, $8.60\times$ All-49 Mountain at $4\%$ APY). Across 20 joint $\pm 20\%$ perturbations, BTC~5m remains inside $37.03\times\text{--}42.40\times$ ($2\text{ bps}$) and $30.75\times\text{--}35.62\times$ ($10\text{ bps}$).
 
+### 5.3 Liquidity Capacity (`ADV` Market Impact) & Wall-Clock Runtime (`0%` APY)
+
+| Scope | Initial AUM | Mult / Median | Sharpe | Avg Impact | Capped Bars |
+|---|---:|---:|---:|---:|---:|
+| BTC 5m (`10 bps` + `2%` ADV Cap) | `$10,000` | 25.24x | 1.14 | `+0.35 bps` | 0 |
+| BTC 5m (`10 bps` + `2%` ADV Cap) | `$100,000` | 24.60x | 1.14 | `+1.11 bps` | 288 |
+| BTC 5m (`10 bps` + `2%` ADV Cap) | `$1,000,000` | 22.77x | 1.11 | `+3.42 bps` | 11,262 |
+| BTC 5m (`10 bps` + `2%` ADV Cap) | `$10,000,000` | **15.36x** | 1.01 | `+8.75 bps` | 100,705 |
+| BTC 5m (`10 bps` + `2%` ADV Cap) | `$50,000,000` | 8.75x | 0.86 | `+13.57 bps` | 270,751 |
+| BTC 5m (`10 bps` + `2%` ADV Cap) | `$250,000,000` | 4.88x | 0.73 | `+18.82 bps` | 582,666 |
+| All-49 (`5–500 bps` + `5%` ADV Cap) | `$10,000` | Med 2.87x (Geo 2.71x) | 0.55 | `+9.6 bps` | 6,427 |
+| All-49 (`5–500 bps` + `5%` ADV Cap) | `$1,000,000` | Med 2.25x (Geo 2.90x) | 0.48 | `+18.1 bps` | 19,483 |
+| All-49 (`5–500 bps` + `5%` ADV Cap) | `$10,000,000` | Med 2.01x (Geo 2.61x) | 0.51 | `+27.4 bps` | 27,058 |
+
+- **Post-JIT Runtime Benchmark ([`runtime_benchmark_summary.csv`](results/runtime_benchmark_summary.csv)):** `BEDROCK` processes all **974,857 BTC 5m bars** in **`1.153s`**, and all **49 daily assets** in **`2.842s` (`58.0 ms/asset`)** vs. `HMM_Regime20` `2.701s` (`55.1 ms/asset`), `ONS_OLPS06` `0.004s` (`0.1 ms/asset`), and rolling PyTorch `DMN_LSTM19` `3.940s` (`80.4 ms/asset`).
+
 ---
 
 ## Appendix A: Step-by-Step Algebraic Proofs
