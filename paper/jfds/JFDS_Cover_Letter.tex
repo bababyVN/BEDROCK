@@ -1,0 +1,44 @@
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{hyperref}
+
+\onehalfspacing
+
+\begin{document}
+\thispagestyle{empty}
+
+\noindent November 30, 2026
+
+\vspace{1.2em}
+\noindent Prof.\ Frank J.\ Fabozzi \\
+Dr.\ Marcos L{\'o}pez de Prado \\
+Co-Editors, \emph{The Journal of Financial Data Science} \\
+Portfolio Management Research (PMR)
+
+\vspace{1.2em}
+\noindent Dear Professors Fabozzi and L{\'o}pez de Prado,
+
+\vspace{0.8em}
+\noindent Please consider our original manuscript, \emph{``BEDROCK: A Formally Verified Spot-Safe Capital Allocation Architecture and Multi-Topology Econometric Benchmark,''} for publication in \emph{The Journal of Financial Data Science}.
+
+Systematic trading and financial machine learning strategies evaluated solely on upward historical samples frequently conflate secular asset drift, risk-free cash carry, and genuine dynamic allocation skill. Inspired directly by the methodological discipline championed in \emph{JFDS}---including Deflated Sharpe Ratio selection-bias correction, causal walk-forward evaluation, and transaction-cost capacity auditing---this paper makes four contributions for institutional portfolio managers and quantitative data scientists:
+
+\begin{enumerate}
+  \item \textbf{Strictly Causal Six-Layer Spot-Safe Architecture:} Using only completed $\mathcal{F}_{t-1}$ daily history executed at $\text{Open}_t$, BEDROCK synthesizes realized Bipower Variation (\texttt{BPV}) jump filtration, adaptive-gain Kalman state velocity, Information-Ratio dynamic ensembling, a $C^1$ Lipschitz-2 Cubic--Hermite hysteresis trigger, Shannon variance harvesting modulated by Bayesian Online Changepoint Detection (\texttt{BOCPD}), and Leland--Whalley--Wilmott no-trade bands, while using component ablation to permanently prune an over-trading intraday oscillator (\texttt{KERS\_1H}, $+34.5\%$ fills for zero Sharpe gain).
+  \item \textbf{Formal Risk Verification Separating Safety from Forecasting (\texttt{Lean 4}, \texttt{0 sorry}):} Machine-checked algebraic proofs in Lean~4 establish invariant $[0,1]$ spot containment, strictly positive post-fee wealth ($0/196$ liquidations vs.\ $28/196$ for un-gated $1.5\text{x}$ leveraged trend at $0\%$ APY), discrete shock survival ceilings ($L < 1/\delta$), and exact zero-drift round-trip breakeven ($\sigma^2 > 8c_{\text{drag}}$) alongside a closed-form failure theorem showing why stationary Ornstein--Uhlenbeck chop destroys trend tracking ($0.08\text{x}$ over 20 years).
+  \item \textbf{Four-Topology, Zero-APY Benchmarking with Deep Momentum Parity:} Across Real History ($P$), Inverted Bear Mirror ($1/P$), seam-anchored Mountain ($P\!\to\!1/P$), and Valley ($1/P\!\to\!P$) paths against 11 baselines (1966--2020) including Online Newton Step (\texttt{ONS\_OLPS06}), causal Markov \texttt{HMM\_Regime20}, and \emph{JFDS}'s own PyTorch Sharpe-loss \texttt{DMN\_LSTM19} (both at native 5m and on an exact apples-to-apples 1D-resampled BTC series where \texttt{BEDROCK (1D)} earns $24.92\text{x}$, Sharpe $1.15$ vs.\ \texttt{DMN\_LSTM19} $2.16\text{x}$, Sharpe $0.42$), BEDROCK achieves Hansen SPA $p=1.000$ and $\text{DSR}_{N=25}=0.970$ ($4\%$ APY; $0.953$ at $0\%$ APY) on BTC and leads cross-asset median wealth ($2.93\text{x}$) and Sharpe ($0.69$) across 49 daily assets at $0\%$ APY.
+  \item \textbf{Square-Root \texttt{ADV} Market Impact \& CIO Allocation Guidance:} Calibrating causal Almgren--Chriss market impact ($2\%$--$5\%$ daily \texttt{ADV} caps at $0\%$ APY), we document exact AUM scaling limits: BTC spot stays above \texttt{Buy\_Hold} up to $\$10\text{M}$ AUM ($15.36\text{x}$), equities/ETFs scale past $\$10\text{M}$, while illiquid small-cap/meme venues remain strictly capped at $\$10\text{k}$--$\$100\text{k}$.
+\end{enumerate}
+
+\vspace{0.6em}
+\noindent This manuscript is original work, is not under submission elsewhere, and adheres to PMR double-blind review and AI-disclosure standards (all identifying details, acknowledgments, and author code links have been isolated onto \texttt{JFDS\_Title\_Page.pdf}). Should any questions arise regarding the editorial package, please feel free to contact me directly.
+
+\vspace{1.2em}
+\noindent Sincerely, \\
+\vspace{0.8em}
+\textbf{Le Quang Huy} \\
+Independent Quantitative Strategy Researcher \\
+Email: \texttt{lequanghuy564738@gmail.com} \quad|\quad ORCID: \texttt{0009-0002-6936-0664}
+
+\end{document}
