@@ -1,6 +1,6 @@
 \documentclass[twocolumn,10pt]{article}
 
-\usepackage[margin=0.68in,columnsep=0.22in]{geometry}
+\usepackage[margin=0.66in,columnsep=0.22in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{array}
@@ -10,6 +10,7 @@
 
 \newtheorem{theorem}{Theorem}
 \newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
 
 \title{\textbf{BEDROCK: A Formally Verified Spot-Safe Capital Allocation Architecture and Multi-Topology Benchmark Across Trend, Mean-Reversion, and Machine Learning Baselines}}
 
@@ -26,62 +27,141 @@
 \maketitle
 
 \begin{abstract}
-We present \textbf{BEDROCK} (\emph{Bayesian Equilibrium, Dynamic-Regime, Oscillation-Harvesting, Cost-Aware Kelly}), a strictly causal ($\mathcal{F}_{t-1}$) capital allocation controller accompanied by two methodological contributions: (i) machine-checked Lean~4 proofs separating deterministic structural guarantees from empirical forecasting hypotheses, and (ii) a four-topology, cross-asset evaluation protocol ($P$, inverted bear mirror $1/P$, $1.00\text{x}$-anchored Mountain $P\!\to\!1/P$, and Valley $1/P\!\to\!P$) paired with $0\%$ cash APY ablations and post-2006/post-2017 portfolio baselines (\texttt{ONS\_OLPS06}, causal Markov \texttt{HMM\_Regime20}, and PyTorch Sharpe-loss Deep Momentum Network \texttt{DMN\_LSTM19}). Based on component ablation evidence, we permanently prune an auxiliary 1-hour oscillator (\texttt{KERS\_1H}) whose $\approx 1{,}230$ extra intraday fills yield zero net Sharpe edge. Under realistic $10\text{ bps}$ taker fees and $0\%$ cash APY on BTC~5m (2017--2026), canonical \texttt{BEDROCK} returns \textbf{27.53x} ($42.9\%$ CAGR, Sharpe $1.17$, MaxDD $44.8\%$) vs.\ \texttt{Buy\_Hold} $13.92\text{x}$ (Sharpe $0.76$, DD $84.0\%$), \texttt{TSMOM\_MOP12} $8.08\text{x}$ ($1.05$), \texttt{Shannon\_50\_50} $6.87\text{x}$ ($0.79$), \texttt{HMM\_Regime20} $3.92\text{x}$, \texttt{ONS\_OLPS06} $3.88\text{x}$, and \texttt{DMN\_LSTM19} $2.30\text{x}$. At $10\text{ bps}$ with $4\%$ APY, BEDROCK reaches Deflated Sharpe Ratio $\text{DSR}=0.970$ ($N_{\text{trials}}=25$), Hansen SPA $p=1.000$, and Ledoit--Wolf bootstrap $p=0.045$ against \texttt{Buy\_Hold} ($p=0.004$ on Mountain), though stripping cash yield lowers single-asset $P$ significance to $p=0.081$. Across 49 daily assets ($5\text{--}500\text{ bps}$ per-class fees, $0\%$ APY), \texttt{BEDROCK} achieves the highest median terminal wealth ($2.93\text{x}$, CAGR $14.0\%$, Sharpe $0.69$) with $0/196$ liquidations while trailing constant-mix baselines on geometric mean ($3.28\text{x}$ vs.\ \texttt{Shannon} $3.92\text{x}$) and failing in pure stationary Ornstein--Uhlenbeck chop ($0.08\text{x}$).
+We present \textbf{BEDROCK} (\emph{Bayesian Equilibrium, Dynamic-Regime, Oscillation-Harvesting, Cost-Aware Kelly}), a strictly causal ($\mathcal{F}_{t-1}$) capital allocation controller paired with a formally verified risk-control architecture and a reproducible four-topology stress evaluation benchmark. Unlike static trend filters or un-gated constant-mix portfolios, BEDROCK synthesizes realized Bipower Variation (\texttt{BPV}) jump filtration, Bayesian Online Changepoint Detection (\texttt{BOCPD}), adaptive-gain Kalman state filtering, Information-Ratio (\texttt{IR}) multi-horizon ensembling, a $C^1$ Lipschitz-2 Cubic--Hermite hysteresis trigger, Shannon entropy chop modulation, rate-aware Half-Kelly scaling, and Leland--Whalley--Wilmott no-trade bands. To establish structural guarantees rigorously, \texttt{proofs/BEDROCK.lean} (Lean~4, 0~\texttt{sorry}) verifies unit-interval spot containment, strictly positive post-fee solvency, asymmetric crash-exit bounds, and exact zero-drift rebalancing and failure conditions---strictly separating operational safety from empirical forecasting claims. Guided by component ablation evidence, we permanently prune an auxiliary 1-hour oscillator (\texttt{KERS\_1H}) whose $\approx 1{,}230$ extra fills yield zero net Sharpe improvement. We evaluate BEDROCK across Real History ($P$), Inverted Bear Mirror ($1/P$), $1.00\text{x}$-anchored Mountain ($P\!\to\!1/P$), and Valley ($1/P\!\to\!P$) paths against 11 baselines uniting Canonical Literature (1966--2017) and Modern OLPS / Regime / Deep Learning models (\texttt{ONS\_OLPS06}, causal Markov \texttt{HMM\_Regime20}, and PyTorch Sharpe-loss \texttt{DMN\_LSTM19}). Under realistic $10\text{ bps}$ taker fees and $0\%$ cash APY on BTC~5m (2017--2026), canonical \texttt{BEDROCK} achieves \textbf{27.53x} ($42.9\%$ CAGR, Sharpe $1.17$, MaxDD $44.8\%$) vs.\ \texttt{Buy\_Hold} $13.92\text{x}$ ($0.76$), \texttt{TSMOM\_MOP12} $8.08\text{x}$ ($1.05$), \texttt{Shannon\_50\_50} $6.87\text{x}$ ($0.79$), \texttt{HMM\_Regime20} $3.92\text{x}$ ($0.69$), \texttt{ONS\_OLPS06} $3.88\text{x}$ ($0.56$), and \texttt{DMN\_LSTM19} $2.30\text{x}$ ($0.44$). Under $4\%$ APY ($10\text{ bps}$), BEDROCK reaches Deflated Sharpe Ratio $\text{DSR}=0.970$ ($N_{\text{trials}}=25$), Hansen SPA $p=1.000$, and Ledoit--Wolf $p=0.045$ vs.\ \texttt{Buy\_Hold} ($p=0.004$ on Mountain), whereas stripping cash interest lowers single-path $P$ significance to $p=0.081$. Across 49 daily assets ($5\text{--}500\text{ bps}$ fees, $0\%$ APY), \texttt{BEDROCK} leads median terminal wealth ($2.93\text{x}$, CAGR $14.0\%$, Sharpe $0.69$) with $0/196$ liquidations while trailing constant-mix on geometric mean ($3.28\text{x}$ vs.\ \texttt{Shannon} $3.92\text{x}$) and failing in pure stationary Ornstein--Uhlenbeck chop ($0.08\text{x}$).
 \end{abstract}
 
 \section{Introduction and Related Work}
-Evaluating systematic allocation policies on a single historical bull sample conflates trend tailwinds, risk-free interest carry, and model skill. Unconditional trend rules exploit secular drift; un-gated constant-mix rebalancers fail silently under absorbing crashes; and deep momentum networks often decay under high turnover costs when trained out-of-sample on non-stationary crypto/equity regimes. Rather than claiming universal dominance, we reframe \textbf{BEDROCK} around two verifiable pillars:
+Evaluating systematic capital allocation policies on a single upward historical sample conflates secular drift, risk-free interest carry, and model skill. Passive buy-and-hold harvests long-term beta alongside $84\text{--}96\%$ drawdowns and finishes at $1.00\text{x}$ (pre-fee) across symmetric boom-bust cycles. Conversely, constant-mix rebalancing (\texttt{Shannon\_50\_50}~\cite{fernholz2002}, \texttt{EG\_Universal98}~\cite{cover1991,helmbold1998}, \texttt{GeoGrid\_2pct}) harvests stationary variance $\frac{1}{8}\sigma^2$ but suffers geometric decay under sustained crashes ($1/P$). Unconditional tactical trend rules (\texttt{SMA200\_Faber}~\cite{faber2007}, \texttt{TSMOM\_MOP12}~\cite{moskowitz2012}, \texttt{VolManaged\_MM17}~\cite{moreira2017}) compress downside drawdowns, yet un-gated leveraged trend (\texttt{SMA200\_1.5x\_Lev}) suffers discrete intra-bar liquidations ($29/196$ across 49 assets at $4\%$ APY). Meanwhile, online second-order methods (\texttt{ONS\_OLPS06}~\cite{agarwal2006}), causal Markov switching (\texttt{HMM\_Regime20}~\cite{hamilton1989}), and deep Sharpe-loss networks (\texttt{DMN\_LSTM19}~\cite{lim2019}) frequently degrade when realistic taker fees penalize turnover.
+
+We position \textbf{BEDROCK} around two reproducible contributions rather than universal alpha claims:
 \begin{enumerate}
-  \item \textbf{Formal Risk-Control Architecture:} Algebraic guarantees in \texttt{proofs/BEDROCK.lean} (Lean~4, \texttt{0 sorry}) establishing unit-interval spot bounds, non-negative equity under finite fees, Lipschitz-2 smooth ramp transitions, asymmetric crash exit, and zero-drift rebalancing bounds---strictly separated from empirical out-of-sample inference.
-  \item \textbf{Stress Evaluation Protocol:} Evaluation across all four price-path topologies ($P$, $1/P$, $1.00\text{x}$-anchored Mountain, Valley), $0\%$ vs.\ $4\%$ cash APY ablations, $5\text{--}500\text{ bps}$ asset-class fee schedules, econometric bootstrap tests, and both \emph{Canonical Literature Baselines (1966--2017)} (\texttt{SMA200\_Faber}~\cite{faber2007}, \texttt{TSMOM\_MOP12}~\cite{moskowitz2012}, \texttt{VolManaged\_MM17}~\cite{moreira2017}, \texttt{Shannon\_50\_50}~\cite{fernholz2002}, \texttt{EG\_Universal98}~\cite{cover1991,helmbold1998}, \texttt{GeoGrid\_2pct}, \texttt{SMA200\_1.5x\_Lev}) and \emph{Modern OLPS, Regime, and Deep Learning Baselines (2006--2020)} (\texttt{ONS\_OLPS06}~\cite{agarwal2006}, \texttt{HMM\_Regime20}~\cite{hamilton1989}, \texttt{DMN\_LSTM19}~\cite{lim2019}).
+  \item \textbf{Self-Contained, Machine-Checked Control Architecture:} Complete closed-form estimator dynamics (Section~\ref{sec:method}) backed by Lean~4 proofs in \texttt{proofs/BEDROCK.lean} (\texttt{0 sorry}, Section~\ref{sec:lean}) separating unconditional solvency invariants from statistical out-of-sample uncertainty.
+  \item \textbf{Four-Topology Zero-APY Econometric Stress Benchmark:} Joint evaluation over $P$, $1/P$, $1.00\text{x}$-anchored Mountain ($P\!\to\!1/P$), and Valley ($1/P\!\to\!P$), stripping risk-free interest ($0\%$ vs.\ $4\%$ APY), calibrating class-specific frictions ($5\text{--}500\text{ bps}$), testing Gold-reserve parity solely against PAXG-equipped baselines, and verifying significance via Ledoit--Wolf~\cite{ledoit2008}, Deflated Sharpe~\cite{bailey2014}, and Hansen SPA~\cite{hansen2005}.
 \end{enumerate}
 
-We explicitly isolate USD-cash controllers (\texttt{BEDROCK}, \texttt{BEDROCK\_MX}) from Gold-reserve variants (\texttt{BEDROCK\_Aurum}, \texttt{BEDROCK\_MAX}) and test Gold overlays exclusively against baselines equipped with the identical and \emph{topologically transformed} PAXG reserve ($1/\text{PAXG}$ on $1/P$, stitched Mountain/Valley PAXG)~\cite{leland1985,whalley1997,barndorff2004,adams2007}.
+\section{Causal Architecture and Mathematical Formulation}
+\label{sec:method}
 
-\section{Causal Architecture and Pruned Layer Design}
-All signal estimators execute strictly on causal history $\mathcal{F}_{t-1}$ and execute on bar $t$ open prices. Each asset updates: (i) multi-horizon causal exponential moving average (EMA) trend alignment blended into a directional score, (ii) realized Bipower Variation (\texttt{BPV}) jump filtration and Bayesian Online Changepoint Detection (\texttt{BOCPD}) regime attenuation, (iii) Kalman state trend/innovation filtering and information-ratio dampening, (iv) a $C^1$ Hermite-Schmitt trigger gate eliminating gradient spikes near threshold crossings, (v) Shannon entropy chop modulation reallocating toward fractional-Kelly rebalancing bands in sideways regimes, and (vi) Leland--Whalley--Wilmott no-trade hysteresis bands to curb turnover under realistic taker fees.
+Every indicator on bar $t$ depends strictly on completed daily history $\mathcal{F}_{t-1}$ (via explicit \texttt{shift(1)} calendar alignment) and executes at bar $t$ open $P_t^{\text{open}}$ without lookahead. Table~\ref{tab:params} (Appendix~B) lists all fixed constants, which exhibit $\pm 20\%$ joint perturbation stability.
 
-\textbf{Ablation-Driven Pruning of \texttt{KERS\_1H}.} Earlier prototypes included an auxiliary 1-hour stochastic oscillator (\texttt{KERS\_1H}). Component ablation on BTC~5m ($10\text{ bps}$ taker, Table~\ref{tab:ablation}) reveals that enabling \texttt{KERS\_1H} increases fill count by $34.5\%$ ($3{,}566 \to 4{,}798$ trades) while altering terminal wealth from $34.13\text{x}$ to $34.17\text{x}$ at $4\%$ APY ($27.54\text{x} \to 27.57\text{x}$ at $0\%$ APY). We permanently prune \texttt{KERS\_1H} (\texttt{enable\_1h\_osc = False}) in canonical BEDROCK, reducing live operational complexity without sacrificing risk-adjusted return.
+\subsection{BPV Jump Filtration, Kalman Velocity, \& IR Blend}
+Let $c_d, r_d = \ln(c_d/c_{d-1}), o_d$ denote resampled daily closes, log returns, and opens for calendar day $d \le t-1$, with annualization $\sqrt{T_{\text{yr}}}$ ($T_{\text{yr}}=365$ crypto, $252$ equities). To separate continuous diffusion variance from discrete tail jumps, we compute 20-day Realized Variance $\text{RV}_{20,d}$ and Bipower Variation~\cite{barndorff2004}:
+\begin{equation}
+  \text{BPV}_{20,d} = \frac{1}{20}\sum_{k=d-19}^{d}\frac{\pi}{2}|r_k||r_{k-1}|,
+  \quad
+  J_d = \operatorname{clip}_{[0,0.85]}\!\left(\frac{\text{RV}_{20,d}-\text{BPV}_{20,d}}{\text{RV}_{20,d}}\right),
+\end{equation}
+yielding jump-filtered daily volatility $\sigma_{\text{bpv},d} = \max(\sqrt{\text{BPV}_{20,d}}, 0.004)$ and scaling divisor $\tilde{\sigma}_b = \max(\sigma_{\text{bpv},d}, 0.012)$. Four diffusion-normalized trend primitives are bounded in $[-1,1]$:
+\begin{equation}
+  z_{n,d} = \operatorname{clip}_{[-1,1]}\!\left(\frac{c_d/\text{EMA}_n(c_d)-1}{\kappa_n \tilde{\sigma}_b}\right), \quad
+  (\kappa_{21},\kappa_{50},\kappa_{200})=(2,3,5),
+\end{equation}
+plus moving-average slope $\text{sl}_d = \operatorname{clip}_{[-1,1]}((\text{EMA}_{50}/\text{SMA}_{200}-1)/(4\tilde{\sigma}_b))$, producing $\text{tsc}_{\text{bpv},d} = 0.30z_{21,d} + 0.25z_{50,d} + 0.25z_{200,d} + 0.20\,\text{sl}_d$. We pair this with volatility-scaled multi-horizon momentum ($L\in\{14,30,90,180\}$) $\text{tsmom}_d$ and 30-day Donchian oscillator $\text{don}_{\text{sig},d}=2(\text{don\_pos}_d-0.5)$ via $T_{\text{evo},d}=0.70\,\text{tsmom}_d + 0.30\,\text{don}_{\text{sig},d}$, plus intraday signed dollar-volume flow $v_{\text{flow},d}$ when sub-daily bars exist.
+
+In parallel, a causal two-state Kalman filter tracks log-price level $x_{\text{lvl},d}$ and velocity $x_{\text{vel},d}$:
+\begin{equation}
+  \epsilon_d = \ln c_d - (x_{\text{lvl},d-1}+x_{\text{vel},d-1}), \quad z_{\text{in}} = \frac{|\epsilon_d|}{\max(0.005,\sigma_{20,d})},
+\end{equation}
+using Huber-like adaptive gains $k_{\text{lvl}} = \min(0.55, 0.12 + 0.14\max(0,z_{\text{in}}-2.2))$ and $k_{\text{vel}} = \min(0.08, 0.015 + 0.02\max(0,z_{\text{in}}-2.2))$ to update $x_{\text{vel},d} = 0.96\,x_{\text{vel},d-1} + k_{\text{vel}}\epsilon_d$, yielding Kalman trend $k_{\text{kal},d} = \tanh(8\,x_{\text{vel},d}/\sigma_{20,d})$. Five primitives $\mathbf{s}_d = (z_{21}, z_{50}, z_{200}, \text{tsmom}_{21/63}, k_{\text{kal}})^\top$ are dynamically re-weighted by causal Information-Ratio posterior tracking ($\alpha_{\text{IR}} = 2/91$, prior $\boldsymbol{\pi}=[0.25,0.22,0.18,0.20,0.15]$):
+\begin{equation}
+  \omega_{k,d} \propto \pi_k \exp\!\left(\operatorname{clip}_{[-1.2,1.2]}\!\left(3\,\frac{\hat{\mu}_{k,d-1}}{\sqrt{\max(10^{-8},\hat{v}_{k,d-1})}}\right)\right),
+\end{equation}
+with $\text{ir\_trend}_d = \sum_{k=1}^5 \omega_{k,d} s_{k,d}$. Blending jump share $J_d$ and overnight gap ratio $g_d$ via $j_w = \min(0.35, 0.12 + 0.30\max(J_d, \min(1, g_d/0.35)))$ produces the composite causal directional score:
+\begin{equation}
+  T_e = 0.55\big((1-j_w)(0.60\,\text{tsc}_{\text{bpv}} + 0.25\,T_{\text{evo}} + 0.15\,v_{\text{flow}}) + j_w k_{\text{kal}}\big) + 0.45\,\text{ir\_trend}.
+\end{equation}
+
+\subsection{Hysteresis Trigger \& Cubic--Hermite Smooth Gate}
+Let $\text{pers} = \operatorname{clip}_{[0,1]}((\text{VR}_{10,90}-0.80)/0.50)$ denote slow variance-ratio persistence and $c_{\text{calm}}$ measure asset calmness from 180-day volatility and overnight gap structure, setting adaptive bear midpoint $\theta_b = -0.16 - 0.22 c_{\text{calm}}$. A daily Schmitt trigger enters confirmed bear mode (\texttt{schmitt\_bear=True}) after 3 consecutive calendar closes below $\theta_b - 0.05$ and exits only above $\theta_b + 0.12$. Asymmetric logistic bear damping reads
+\begin{equation}
+  b_f = \begin{cases}
+    (1 + \exp(-12(T_e - (\theta_b + 0.08))))^{-1}, & \text{if } \texttt{schmitt\_bear},\\
+    (1 + \exp(-8(T_e - (\theta_b - 0.10))))^{-1}, & \text{otherwise.}
+  \end{cases}
+\end{equation}
+Mapping $u = \operatorname{clip}_{[0,1]}\!\big((T_e - (\theta_b - 0.05))/(0.50 - \theta_b)\big)$, the normalized signal passes through a Lipschitz-2 Cubic--Hermite ramp replacing non-differentiable fractional powers $u^{0.6}$:
+\begin{equation}
+  w_{\text{trend}} = \underbrace{\big[(1-\text{pers})(3u^2 - 2u^3) + \text{pers}(2u - u^2)\big]}_{H_{\text{pers}}(u)} \cdot b_f.
+\end{equation}
+
+\subsection{Laminar Modulation, Shannon Chop, \& BOCPD Scaling}
+To prevent trend whipsaw in sideways markets, a laminar score $p_{\text{lam}} \in [0,1]$ combines Kaufman Efficiency Ratio ($\text{ER}_{20,30}$), Choppiness Index ($\text{CI}_{20}$), and 5-day Variance Ratio ($\text{VR}_5$):
+\begin{equation}
+  p_{\text{lam}} = 0.50\,\tilde{\text{ER}} + 0.35\,\tilde{\text{CI}} + 0.15\,\tilde{\text{VR}}_5,
+\end{equation}
+while $\text{vpe} = \operatorname{clip}_{[0,1]}((\sigma_{\text{bpv},d}\sqrt{T_{\text{yr}}} - 0.18)/0.25)$ scales Shannon harvesting eligibility toward the log-optimal $w^*=0.50$ point:
+\begin{equation}
+  w_{\text{chop}} = (\text{vpe}\cdot 0.50 + (1-\text{vpe})w_{\text{trend}})b_f, \quad
+  \tilde{w} = p_{\text{lam}} w_{\text{trend}} + (1-p_{\text{lam}})w_{\text{chop}}.
+\end{equation}
+When fast annualized volatility exceeds $0.85$ with short-horizon vol spike $>1.55$, $\tilde{w}$ partially regresses toward $0.50$. Next, a causal BOCPD run-length tracker~\cite{adams2007} updates baseline downside risk $\sigma_{\text{bocpd},d}$ using surprise hazard $\lambda_d = \min(0.18, 0.012 + 0.05\max(0, z_{\text{ret},d}-2.2))$:
+\begin{equation}
+  \sigma_{\text{bocpd},d} = (1-\lambda_d)\sigma_{\text{bocpd},d-1} + \lambda_d \sigma_{\text{dsv10},d},
+\end{equation}
+applying downside risk-parity attenuation $s_c = \max(0.25, \theta_{\text{dyn}}/\sigma_{\text{dsv},d})$ when downside semivolatility exceeds $\theta_{\text{dyn}}=(1.35+0.25 c_{\text{calm}})\sigma_{\text{bocpd},d}$ and skew dampening $s_d \in (0,1]$ whenever 14-day downside volatility dominates upside volatility near 30-day lows. Final spot target weight is $w_t^{\text{spot}} = \operatorname{clip}_{[0,1]}(\tilde{w}\,s_c\,s_d)$.
+
+\subsection{Leland Hysteresis Bands, \texttt{KERS\_1H} Pruning, \& Overlays}
+Following Leland--Whalley--Wilmott~\cite{leland1985,whalley1997}, rebalancing occurs only when live asset weight $w_t^{\text{cur}}$ breaches $w_t^{\text{spot}} \pm b_t$, where baseline band $b_{\text{base}} = \text{bc} + p_{\text{lam}}(0.020-\text{bc})$ widens nonlinearly with fee $\tau > 2\text{ bps}$ as $O((\tau - 0.003)^{1/3}/\text{vol\_rel})$ plus fee floor $2.5\tau$ tapered near $0$ and $1$. For extreme-tax markets ($\tau \ge 2\%$/side, e.g., CS2 virtual skins), $w_t^{\text{spot}}$ snaps to a macro binary gate with cooldown $\min(120,\max(30,\lfloor 1200\tau\rfloor))$ days. Earlier prototypes also included a 1-hour oscillator (\texttt{KERS\_1H}); Section~\ref{sec:ablation} demonstrates $+34.5\%$ extra fills with zero Sharpe lift at $10\text{ bps}$, motivating permanent pruning (\texttt{enable\_1h\_osc=False}).
+
+Two modular overlays preserve causal comparability:
+\begin{itemize}
+  \item \textbf{\texttt{BEDROCK\_MX} (Cushion Half-Kelly):} Shrinks empirical drift via Bayes factor $t^2/(t^2+3.5)$, capping $L_{\text{smart}} = \operatorname{clip}_{[1,1.80]}\!\big((\mu_{\text{post}} - r_{\text{bor}})/(2\sigma_{\text{eff}}^2)\big)$ and unlocking $>1.0\times$ only when equity exceeds its EWMA basis by $\ge 2\%$ (\emph{House-Cushion Pyramid Gate}) under $4$-point OHLC maintenance margin checks ($\text{ML}\le 1.10$).
+  \item \textbf{\texttt{BEDROCK\_Aurum} / \texttt{MAX}:} Allocates solely genuine idle cash headroom $(1-w_t^{\text{spot}})w_t^{\text{PAXG}}$ into PAXG gold using the identical causal spot controller.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.94\columnwidth}{\footnotesize
+\textbf{Algorithm 1: Strictly Causal BEDROCK Allocation Step ($t$)}
+\begin{enumerate}\setlength\itemsep{1pt}
+  \item \textbf{Observe $\mathcal{F}_{t-1}$:} Update $\text{BPV}_{20}, J_t, x_{\text{vel}}, \omega_{k,t}$ from $c_{d-1}, o_{d-1}$.
+  \item \textbf{Compute Directional Core:} Form $T_e \in [-1,1]$, update daily Schmitt state, bear cap $b_f$, and Cubic--Hermite ramp $w_{\text{trend}} = H_{\text{pers}}(u) b_f$.
+  \item \textbf{Modulate Chop \& Tails:} Evaluate $p_{\text{lam}}$ and $\text{BOCPD}$ baseline $\sigma_{\text{bocpd}}$; scale $w_t^{\text{spot}} = \operatorname{clip}_{[0,1]}(\tilde{w}\,s_c\,s_d)$.
+  \item \textbf{Overlay (Optional):} If \texttt{MX}, compute $L_{\text{smart}}\le 1.80$ gated by equity cushion; if \texttt{Aurum}, size $(1-w_t^{\text{spot}})w_t^{\text{PAXG}}$.
+  \item \textbf{Execute at $\text{Open}_t$:} Trade only if $|w_t^{\text{cur}} - w_t^{\text{tgt}}| > b_t$ and order $\ge \$25$; deduct $\tau \cdot |\Delta \text{notional}|$; monitor 4-point OHLC equity.
+\end{enumerate}
+}}
+\end{figure}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig1_btc_4topologies.pdf}
-  \caption{BTC-USDT 5m log wealth curves across $P$, $1/P$, Mountain ($P\!\to\!1/P$), and Valley ($1/P\!\to\!P$) at $10\text{ bps}$ taker fees and $0\%$ cash APY. Every symmetric Mountain and Valley path forces passive \texttt{Buy\_Hold} to finish at $1.00\text{x}$ before fees.}
+  \caption{BTC-USDT 5m log wealth curves across $P$, $1/P$, Mountain ($P\!\to\!1/P$), and Valley ($1/P\!\to\!P$) at $10\text{ bps}$ taker fees and $0\%$ cash APY. Exact seam anchoring forces passive \texttt{Buy\_Hold} to finish at $1.00\text{x}$ before fees on Mountain and Valley cycles.}
   \label{fig:btc4topo}
 \end{figure*}
 
-\section{Formal Safety Invariants (Lean~4)}
-Our Lean~4 formalization in \texttt{proofs/BEDROCK.lean} (\texttt{0 sorry}) proves structural safety properties that hold unconditionally across all price paths---explicitly distinguishing formal operational safety from future statistical alpha:
+\section{Formal Safety Invariants and Failure Boundaries}
+\label{sec:lean}
 
-\begin{proposition}[Spot Bounds, Zero Ruin, \& Shock Ceiling]
+Our Lean~4 formalization (\texttt{proofs/BEDROCK.lean}, \texttt{0 sorry}) establishes \emph{unconditional structural and algebraic laws} holding across arbitrary price paths---explicitly excluding claims of future return predictability. Complete step-by-step algebraic proofs appear in Appendix~A.
+
+\begin{proposition}[Spot Containment, Solvency, \& Shock Ceiling]
 \label{prop:spot}
-In theorems \texttt{cvt\_pipeline\_unit}, \texttt{spot\_zero\_ruin\_pos}, and \texttt{discrete\_jump\_survival\_iff}: convex mixtures of bounded causal components remain strictly inside $[0,1]$, yielding strictly positive terminal equity $W_{t+1} = W_t(1-\tau\Delta w)((1-w_t)(1+r_f)+w_t R_t) > 0$ for all fees $\tau < 1$ and asset returns $R_t > 0$. Conversely, un-gated leverage $L > 1$ encounters exact ruin at shock $R_{\text{ruin}} = (L-1)/L > 0$, whereas discrete intra-bar gaps $\delta \in (0,1)$ preserve solvency iff $L < 1/\delta$ (bounding $L_{\max}=1.80$ for shocks $\delta < 55.56\%$).
+In Lean~4 theorems \texttt{cvt\_pipeline\_unit}, \texttt{spot\_zero\_ruin\_pos}, \texttt{margin\_ruin\_threshold}, and \texttt{discrete\_jump\_survival\_iff}: convex mixtures of $[0,1]$ causal terms guarantee $w_t^{\text{spot}} \in [0,1]$, yielding $W_{t+1} = W_t(1-\tau\Delta w)((1-w_t)(1+r_f)+w_t R_t) > 0$ for any fee $\tau < 1$ and positive gross return $R_t > 0$. Conversely, leverage $L>1$ suffers exact wipeout at shock $R_{\text{ruin}} = (L-1)/L > 0$, while discrete intra-bar crash $\delta \in (0,1)$ leaves positive equity iff $L < 1/\delta$ (supporting $L_{\max}=1.80$ for crashes $\delta < 55.56\%$).
 \end{proposition}
 
-\begin{proposition}[Lipschitz-2 Smooth Gate \& Short-Bias Bound]
+\begin{proposition}[Lipschitz-2 Smooth Gate, Asymmetric Exit, \& Short Bias]
 \label{prop:smooth}
-In \texttt{hermiteRamp\_monotone\_and\_lipschitz2}, \texttt{asymLaminar\_fast\_exit}, and \texttt{short\_kills\_shannon}: the ramp $H_p(u) = (1-p)(3u^2 - 2u^3) + p(2u - u^2)$ satisfies monotonicity and $0 \le H_p(u_2)-H_p(u_1) \le 2(u_2-u_1)$ for $0 \le u_1 \le u_2 \le 1$, eliminating the unbounded $0^+$ derivative of fractional powers $u^{0.6}$. The asymmetric exit $T_{\text{asym}} = \min(T_s,T_f) + p_{\text{lam}}\max(0, T_f - T_s)$ exits downturns immediately upon fast-trend decay while filtering dead-cat rebounds. Short exposure flips volatility harvesting negative ($\gamma^*(-s) = -\frac{1}{2}s(1+s)\sigma^2 < 0$), justifying strictly long spot bounds gated by rate-aware Half-Kelly (\texttt{smartHalfKelly\_disables\_on\_weak\_or\_mirror}).
+In \texttt{hermiteRamp\_monotone\_and\_lipschitz2}, \texttt{asymLaminar\_fast\_exit}, \texttt{short\_kills\_shannon}, and \texttt{smartHalfKelly\_disables\_on\_weak\_or\_mirror}: the activation $H_p(u) = (1-p)(3u^2-2u^3)+p(2u-u^2)$ satisfies monotonicity and $0 \le H_p(u_2)-H_p(u_1) \le 2(u_2-u_1)$ on $[0,1]$, removing the infinite $0^+$ derivative of $u^{0.6}$. On inverted bears, shorting turns Shannon excess growth negative ($\gamma^*(-s) = -\frac{1}{2}s(1+s)\sigma^2 < 0$), justifying non-negative spot bounds with Half-Kelly disabling ($L_{\text{smart}}=1$) whenever drift fails to exceed $r_{\text{bor}} + 2\sigma^2$.
 \end{proposition}
 
-\begin{theorem}[Zero-Drift Identity \& Failure Boundaries]
+\begin{theorem}[Zero-Drift Round-Trip, Lag Conservation, \& Exact Failure Boundaries]
 \label{thm:boundaries}
-In \texttt{zero\_drift\_roundtrip\_beats\_hold} and \texttt{pathwise\_energy\_conservation}: across any balanced up-down cycle $(1+u)(1-d)=1$ with $u > 0$, constant-fraction rebalancing at $w \in (0,1)$ realizes excess multiple $1 + \frac{w(1-w)u^2}{1+u} > 1$, remaining profitable net of quadratic cost drag $c_{\text{drag}}$ iff $\sigma^2 > 8c_{\text{drag}}$. Exact structural failure boundaries arise when: (i) volatility vanishes ($u=0$), (ii) friction dominates variance ($\sigma^2 \le 8c_{\text{drag}}$), (iii) negative serial autocorrelation $2x_1x_2 < 0$ (stationary Ornstein--Uhlenbeck mean reversion) causes trend-filtered controllers to sell bottoms and buy tops, or (iv) smooth low-drawdown secular compounders favor $100\%$ passive equity beta.
+In \texttt{zero\_drift\_roundtrip\_beats\_hold}, \texttt{leland\_breakeven\_iff}, and \texttt{pathwise\_energy\_conservation}: on any zero-drift cycle $(1+u)(1-d)=1$ ($u>0$, passive \texttt{Buy\_Hold} $=1.00\text{x}$), constant weight $w \in (0,1)$ generates $G_{\text{reb}} = 1 + \frac{w(1-w)u^2}{1+u} > 1$, remaining profitable above quadratic cost drag $c_{\text{drag}}$ iff $\sigma^2 > 8c_{\text{drag}}$. Moreover, $(x_1+x_2)^2 - (x_1^2+x_2^2) = 2x_1x_2$ dictates four exact failure boundaries: (i) zero volatility ($u=0$), (ii) fee-dominated churn ($\sigma^2 \le 8c_{\text{drag}}$), (iii) negative autocorrelation $2x_1x_2 < 0$ (stationary Ornstein--Uhlenbeck chop), and (iv) low-drawdown secular trends where $100\%$ beta outperforms capped/rebalanced paths.
 \end{theorem}
 
-\section{Empirical Protocol and Modern Baselines}
-To enforce institutional execution realism:
-\begin{itemize}
-  \item \textbf{Per-Class Friction Schedules:} $5\text{ bps}$ for equities, ETFs, and commodities; $15\text{ bps}$ for major daily crypto ($10\text{ bps}$ taker and $30\text{ bps}$ stressed scenarios on BTC~5m); $30\text{ bps}$ for memes, NFTs, and distressed stocks; and $500\text{ bps}$/side ($10\%$ round-trip) for CS2 virtual items. Daily portfolios execute strictly at bar \texttt{open} with 4-point OHLC discrete liquidation checks.
-  \item \textbf{Exact $1.00\text{x}$ Seam Anchoring:} Mountain seams anchor on $P_0^{\text{open}} P_T^{\text{close}}$, forcing passive \texttt{Buy\_Hold} to terminate at $1.00\text{x}$ (pre-fee) across all 49 assets. Gold reserves (\texttt{*\_Au}, \texttt{Aurum}) transform via $1/\text{PAXG}$ on mirrored segments.
-  \item \textbf{Post-2006 / Post-2017 Baselines:} Alongside classical trend/rebalancing rules, we implement causal Online Newton Step (\texttt{ONS\_OLPS06}~\cite{agarwal2006}), causal 2-state Markov EM regime filtering (\texttt{HMM\_Regime20}~\cite{hamilton1989}), and an expanding-window PyTorch Sharpe-loss \texttt{LSTM} Deep Momentum Network (\texttt{DMN\_LSTM19}~\cite{lim2019}) retrained strictly on past history using Causal Log-Returns, MACD, and EWMA volatility features.
-\end{itemize}
+\section{Empirical Protocol and Results}
 
-\subsection{BTC 5-Minute Topologies & Statistical Significance}
-Tables~\ref{tab:btc4} and~\ref{tab:stats} summarize BTC~5m performance at $10\text{ bps}$ taker fees across both $4\%$ and $0\%$ cash APY, together with econometric significance tests (\texttt{stat\_tests.py})~\cite{ledoit2008,bailey2014,hansen2005}:
+\subsection{Execution Realism and Modern Baseline Taxonomy}
+\begin{itemize}
+  \item \textbf{Per-Class Friction & Opening Fills:} Daily backtests trade strictly at bar \texttt{open} with 4-point OHLC liquidation monitoring and calibrated per-side costs: $5\text{ bps}$ (equities, ETFs, commodities), $15\text{ bps}$ (major daily crypto; $10\text{ bps}$ taker and $30\text{ bps}$ stressed scenarios on BTC~5m), $30\text{ bps}$ (memes, NFTs, penny stocks), and $500\text{ bps}$ ($10\%$ round-trip) for CS2 virtual items.
+  \item \textbf{$0\%$ Cash APY Ablation & Gold Parity:} Alongside $4\%$ APY, we report a strict $0\%$ APY ablation (idle exchange USDT earns zero interest without off-book counterparty risk). Mountain seams anchor strictly at $P_0^{\text{open}} P_T^{\text{close}}$, locking \texttt{Buy\_Hold} to $1.00\text{x}$ pre-fee across all 49 assets. Gold reserves transform identically via $1/\text{PAXG}$ on mirrored paths.
+  \item \textbf{11 Baselines (1966--2020):} We compare against 8 \emph{Canonical Literature Baselines (1966--2017)} (\texttt{Buy\_Hold}, \texttt{GeoGrid\_2pct}, \texttt{SMA200\_Faber}, \texttt{TSMOM\_MOP12}, \texttt{VolManaged\_MM17}, \texttt{Shannon\_50\_50}, \texttt{EG\_Universal98}, \texttt{SMA200\_1.5x\_Lev}) and 3 \emph{Modern OLPS / Regime / Deep Learning Baselines (2006--2020)}: Online Newton Step (\texttt{ONS\_OLPS06}), strictly causal expanding-window 2-state Markov EM (\texttt{HMM\_Regime20}), and a rolling/expanding PyTorch Sharpe-loss \texttt{LSTM} Deep Momentum Network (\texttt{DMN\_LSTM19}; architectural specifications in Appendix~B).
+\end{itemize}
 
 \begin{table*}[t]
 \centering
-\caption{BTC-USDT 5m Across 4 Topologies ($10\text{ bps}$ Taker, Pruned Canonical \texttt{BEDROCK}, $4\%$ vs.\ $0\%$ Cash APY).}
+\caption{BTC-USDT 5m Across 4 Topologies ($10\text{ bps}$ Taker, Pruned Canonical \texttt{BEDROCK}, $4\%$ vs.\ $0\%$ Cash APY; entries show Multiple (Sharpe)).}
 \label{tab:btc4}
 \scriptsize
 \begin{tabular}{lcccccccc}
@@ -131,35 +211,21 @@ $0\%$ APY & $1/P$: vs \texttt{Buy\_Hold} & $+0.442$ & 0.112 & 0.190 & 0.739 \\
 \end{tabular}
 \end{table}
 
-Econometric testing reveals an honest statistical distinction: under $4\%$ cash yield, BEDROCK significantly outperforms \texttt{Buy\_Hold} ($p=0.045$), \texttt{ONS\_OLPS06} ($p=0.005$), and \texttt{DMN\_LSTM19} ($p=0.023$), with $\text{DSR}=0.970$ across $N=25$ trials. Stripping cash APY to $0\%$ leaves significant outperformance over \texttt{DMN\_LSTM19} ($p=0.025$), \texttt{ONS\_OLPS06} ($p=0.006$), and full-cycle \texttt{Mountain}/\texttt{Valley} ($p=0.007$--$0.015$), while reducing single-path $P$ significance vs.\ \texttt{Buy\_Hold} to marginal $p=0.081$ due to the high variance of BTC's 8.6-year sample. Against \texttt{TSMOM\_MOP12}, Sharpe differences are insignificant ($p=0.518$ at $0\%$ APY), highlighting complementary strengths: TSMOM lowers $1/P$ bear drawdown while BEDROCK captures $3.4\text{x}$ higher $P$ wealth ($27.53\text{x}$ vs.\ $8.08\text{x}$). At stressed $30\text{ bps}$ friction and $0\%$ APY on $P$, \texttt{BEDROCK} holds $18.16\text{x}$ (Sharpe $1.04$, DD $47.2\%$) vs.\ \texttt{Buy\_Hold} $13.89\text{x}$ and \texttt{TSMOM} $6.42\text{x}$; under simultaneous $+24\text{h}$ lag and $30\text{ bps}$, pre-pruned BEDROCK preserved $16.30\text{x}$ (DD $51.1\%$).
+\subsection{BTC 5m Performance, Statistical Tests, \& Fee Stress}
+Tables~\ref{tab:btc4}--\ref{tab:stats} and Fig.~\ref{fig:btc4topo} establish three empirical findings on BTC~5m ($10\text{ bps}$ taker):
+\begin{enumerate}
+  \item Under $4\%$ APY, canonical \texttt{BEDROCK} returns $34.12\text{x}$ ($46.3\%$ CAGR, Sharpe $1.23$, MaxDD $42.7\%$) vs.\ \texttt{Buy\_Hold} $13.92\text{x}$ ($0.76$, DD $84.0\%$), beating \texttt{Buy\_Hold} ($p_{\text{LW}}=0.045$), \texttt{DMN\_LSTM19} ($p=0.023$), and \texttt{ONS\_OLPS06} ($p=0.005$) with $\text{DSR}=0.970$ and Hansen SPA $p=1.000$.
+  \item Stripping risk-free APY to $0\%$ leaves significant outperformance over \texttt{DMN\_LSTM19} ($p=0.025$), \texttt{ONS\_OLPS06} ($p=0.006$), and full-cycle \texttt{Mountain}/\texttt{Valley} paths ($p=0.007$--$0.015$; $\text{DSR}=0.943$), while single-path $P$ significance vs.\ \texttt{Buy\_Hold} relaxes to $p=0.081$, reinforcing why single-asset $P$ tests alone are insufficient.
+  \item Under stressed $30\text{ bps}$ friction and $0\%$ APY on $P$, \texttt{BEDROCK} achieves \textbf{18.16x} (Sharpe $1.04$, DD $47.2\%$) and \texttt{BEDROCK\_MX} \textbf{21.01x}, outperforming \texttt{Buy\_Hold} ($13.89\text{x}$), \texttt{Faber200} ($11.67\text{x}$), \texttt{TSMOM} ($6.42\text{x}$), and \texttt{DMN\_LSTM19} ($2.49\text{x}$). With simultaneous $+24\text{h}$ lag and $30\text{ bps}$ friction, pre-pruned BEDROCK maintained $16.30\text{x}$ (DD $51.1\%$).
+\end{enumerate}
 
-\subsection{49-Asset Daily Benchmark \& Ablation Plateau}
-Table~\ref{tab:all49} and Fig.~\ref{fig:ablation} compare all baselines across the 49 daily assets under per-class fees ($5\text{--}500\text{ bps}$). Across $P_{\text{Real}}$ at $0\%$ APY, constant-mix \texttt{Shannon\_50\_50} ($3.92\text{x}$) and \texttt{ONS\_OLPS06} ($3.62\text{x}$) hold the highest cross-asset geometric mean, driven by volatile long-tail outliers, whereas \textbf{\texttt{BEDROCK}} leads median multiple ($2.93\text{x}$, CAGR $14.0\%$) and median Sharpe ($0.69$) vs.\ \texttt{ONS\_OLPS06} ($2.76\text{x}$, $0.54$), \texttt{Shannon} ($2.57\text{x}$, $0.59$), \texttt{DMN\_LSTM19} ($1.95\text{x}$, $0.45$), \texttt{TSMOM} ($1.71\text{x}$, $0.50$), and \texttt{HMM\_Regime20} ($1.35\text{x}$, $0.30$), with \textbf{$0/196$ discrete liquidations} vs.\ $29/196$ ($4\%$ APY) for un-gated $1.5\text{x}$ leveraged trend. Under $\pm 20\%$ joint parameter perturbation across 10 internal constants (Fig.~\ref{fig:ablation}b), BTC~5m returns remain tightly clustered ($37.03\text{x}$--$42.40\text{x}$ at $2\text{ bps}$, $30.75\text{x}$--$35.62\text{x}$ at $10\text{ bps}$), well above \texttt{Buy\_Hold} ($13.92\text{x}$).
-
-\begin{table}[t]
-\centering
-\caption{49-Asset Daily Benchmark ($5\text{--}500\text{ bps}$ Fees, $0\%$ Cash APY).}
-\label{tab:all49}
-\scriptsize
-\begin{tabular}{llcccc}
-\toprule
-Topo & Strategy & GeoM & Med & Sh & AvgDD \\
-\midrule
-$P$ & \texttt{Buy\_Hold} / \texttt{TSMOM} & 1.52 / 1.19x & 1.85 / 1.71x & 0.61 / 0.50 & 83.1 / \textbf{42.1\%} \\
-$P$ & \texttt{HMM} / \texttt{DMN\_LSTM19} & 0.98 / 2.46x & 1.35 / 1.95x & 0.30 / 0.45 & 44.9 / 61.1\% \\
-$P$ & \texttt{Shannon} / \texttt{ONS\_OLPS06} & \textbf{3.92} / 3.62x & 2.57 / 2.76x & 0.59 / 0.54 & 61.7 / 64.9\% \\
-$P$ & \textbf{\texttt{BEDROCK}} (vs Hold $29/49$) & 3.28x & \textbf{2.93x} & \textbf{0.69} & 60.6\% \\
-\midrule
-$1/P$ & \texttt{Shannon} / \texttt{DMN} / \textbf{\texttt{BEDROCK}} & \textbf{2.56} / 1.79 / 1.67x & \textbf{1.59} / 1.05 / 1.43x & \textbf{0.38} / 0.22 / 0.29 & 70.4 / 69.9 / \textbf{63.1\%} \\
-Mtn & \texttt{Hold} / \texttt{Shannon} / \texttt{ONS} / \textbf{\texttt{BEDROCK}} & 0.99 / \textbf{10.09} / 9.89 / 5.91x & 1.00 / 4.44 / \textbf{5.32} / 3.99x & 0.43 / 0.44 / 0.43 / \textbf{0.45} & 94.2 / 78.3 / 77.8 / \textbf{73.1\%} \\
-Val & \texttt{Hold} / \texttt{Shannon} / \texttt{ONS} / \textbf{\texttt{BEDROCK}} & 0.99 / \textbf{10.09} / 9.89 / 5.68x & 1.00 / 4.44 / \textbf{5.32} / 3.94x & 0.43 / 0.44 / \textbf{0.45} / \textbf{0.45} & 93.8 / 76.5 / 76.8 / \textbf{71.7\%} \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{Component Ablation, Pruning, \& $\pm 20\%$ Plateau}
+\label{sec:ablation}
+Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation} explain why the full stack exists despite individual filters trimming peak single-BTC compounding ($44.68\text{x}\to 34.13\text{x}$ at $10\text{ bps}$): across 49 heterogeneous daily assets, \texttt{BPV+BOCPD+Kalman+Hermite+Shannon+Leland} increases $P_{\text{Real}}$ GeoMean from $1.42\text{x}\to 3.93\text{x}$ ($+177\%$) and Mountain GeoMean from $1.92\text{x}\to 8.60\text{x}$ ($+348\%$) at $4\%$ APY while reducing AvgMaxDD ($64.8\%\to 58.0\%$). Stage~7 (\texttt{+KERS\_1H}) raises trades by $+34.5\%$ ($3{,}566\to 4{,}798$) for virtually zero gain ($34.13\text{x}\to 34.17\text{x}$), validating permanent pruning. Across 20 joint $\pm 20\%$ random perturbations of 10 internal constants (Fig.~\ref{fig:ablation}b), BTC~5m remains tightly clustered at $37.03\text{x}\text{--}42.40\text{x}$ ($2\text{ bps}$) and $30.75\text{x}\text{--}35.62\text{x}$ ($10\text{ bps}$).
 
 \begin{table}[t]
 \centering
-\caption{BTC~5m Component Ablation ($10\text{ bps}$, $4\%$ vs.\ $0\%$ APY). Stage~7 (\texttt{+KERS\_1H}) pruned.}
+\caption{BTC~5m Component Ablation ($10\text{ bps}$). Stage~7 (\texttt{+KERS\_1H}) pruned.}
 \label{tab:ablation}
 \scriptsize
 \begin{tabular}{lcccc}
@@ -171,7 +237,7 @@ Pipeline Stage & $4\%$ Mult & $0\%$ Mult & Sh ($4\%$/$0\%$) & Trades \\
 3. \texttt{+BOCPD\_Semi}         & 40.00x & 32.54x & 1.20 / 1.14 & 2,297 \\
 4. \texttt{+Kalman\_IR}          & 37.71x & 30.76x & 1.16 / 1.11 & 2,093 \\
 5. \texttt{+Hermite\_Schmitt}    & 33.94x & 27.97x & 1.11 / 1.06 & 1,945 \\
-6. \texttt{+Shannon\_Chop} (Canonical)& 34.13x & 27.54x & 1.23 / 1.17 & 3,566 \\
+6. \texttt{+Shannon\_Chop} (Canon.)& 34.13x & 27.54x & 1.23 / 1.17 & 3,566 \\
 7. \texttt{+KERS\_1H} (Pruned)   & 34.17x & 27.57x & 1.24 / 1.17 & 4,798 \\
 \bottomrule
 \end{tabular}
@@ -180,29 +246,108 @@ Pipeline Stage & $4\%$ Mult & $0\%$ Mult & Sh ($4\%$/$0\%$) & Trades \\
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig2_ablation_and_plateau.pdf}
-  \caption{(a) Layer ablation normalized to \texttt{Base\_Trend}: conservative filters reduce single-asset BTC peaks ($44.68\text{x}\to 34.13\text{x}$) while raising 49-asset cross-sectional GeoMean from $1.42\text{x}$ to $3.93\text{x}$ on $P$ and $1.92\text{x}$ to $8.60\text{x}$ on Mountain. (b) $\pm 20\%$ sensitivity plateau.}
+  \caption{(a) Normalized layer ablation across BTC 5m vs.\ 49-asset GeoMean. (b) $\pm 20\%$ sensitivity plateau across 1D and joint perturbations.}
   \label{fig:ablation}
 \end{figure*}
+
+\subsection{49-Asset Daily Benchmark, 20-Year Monte Carlo, \& 4-Era Audit}
+Across 49 daily assets under per-class fees ($5\text{--}500\text{ bps}$) and $0\%$ APY (Table~\ref{tab:all49}, Fig.~\ref{fig:mc20y}a), \texttt{Shannon\_50\_50} ($3.92\text{x}$) and \texttt{ONS\_OLPS06} ($3.62\text{x}$) hold higher $P_{\text{Real}}$ geometric means driven by convex volatile tokens, whereas \textbf{\texttt{BEDROCK} achieves the highest median wealth ($2.93\text{x}$, CAGR $14.0\%$) and median Sharpe ($0.69$)} with \textbf{$0/196$ liquidations} (vs.\ $28/196$ for \texttt{SMA200\_1.5x\_Lev} at $0\%$ APY, $29/196$ at $4\%$).
+
+\begin{table}[t]
+\centering
+\caption{49-Asset Daily Benchmark ($5\text{--}500\text{ bps}$ Fees, $0\%$ APY).}
+\label{tab:all49}
+\scriptsize
+\begin{tabular}{llcccc}
+\toprule
+Topo & Strategy & GeoM & Med & Sh & DD \\
+\midrule
+$P$ & \texttt{Hold} / \texttt{TSMOM} & 1.52/1.19x & 1.85/1.71x & .61/.50 & 83.1/\textbf{42.1\%} \\
+$P$ & \texttt{HMM} / \texttt{DMN19} & 0.98/2.46x & 1.35/1.95x & .30/.45 & 44.9/61.1\% \\
+$P$ & \texttt{Shannon} / \texttt{ONS06} & \textbf{3.92}/3.62x & 2.57/2.76x & .59/.54 & 61.7/64.9\% \\
+$P$ & \textbf{\texttt{BEDROCK}} (29/49 $>$ Hold) & 3.28x & \textbf{2.93x} & \textbf{0.69} & 60.6\% \\
+\midrule
+$1/P$ & \texttt{Shan} / \texttt{DMN} / \textbf{\texttt{BED}} & \textbf{2.56}/1.79/1.67 & \textbf{1.59}/1.05/1.43 & \textbf{.38}/.22/.29 & 70/70/\textbf{63\%} \\
+Mtn & \texttt{Shan} / \texttt{ONS} / \textbf{\texttt{BED}} & \textbf{10.1}/9.89/5.91 & 4.44/\textbf{5.32}/3.99 & .44/.43/\textbf{.45} & 78/78/\textbf{73\%} \\
+Val & \texttt{Shan} / \texttt{ONS} / \textbf{\texttt{BED}} & \textbf{10.1}/9.89/5.68 & 4.44/\textbf{5.32}/3.94 & .44/\textbf{.45}/\textbf{.45} & 77/77/\textbf{72\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.98\textwidth]{figures/fig3_all49_and_mc20y.pdf}
-  \caption{(a) 49-asset $0\%$ APY median terminal multiple vs.\ average max drawdown. (b) 20-year forward Monte Carlo at $0\%$ APY isolating structural performance from risk-free yield.}
+  \caption{(a) 49-asset $0\%$ APY median terminal wealth vs.\ average max drawdown. (b) 20-year Monte Carlo ($0\%$ APY).}
   \label{fig:mc20y}
 \end{figure*}
 
-\subsection{20-Year Unseen Monte Carlo & Sub-Period Stability}
-Removing the $4\%$ APY floor ($1.04^{20} = 2.225\text{x}$) isolates genuine strategy edge over $20$-year paths (50 paths/regime, Fig.~\ref{fig:mc20y}b). In \texttt{ZeroDrift\_RW}, \texttt{BEDROCK} achieves $1.50\text{x}$ GeoMean at $0\%$ APY ($71.0\%$ AvgMaxDD), trailing \texttt{Shannon\_50\_50} ($2.71\text{x}$) and \texttt{TSMOM} ($1.64\text{x}$). In stationary mean-reverting \texttt{Flat\_OU\_Chop}, Theorem~\ref{thm:boundaries}(iii) materializes sharply: \texttt{BEDROCK} collapses to $0.08\text{x}$ and \texttt{TSMOM} to $0.12\text{x}$, whereas symmetric \texttt{Shannon\_50\_50} compounds to $2.04\text{x}$. Conversely, across a $100\%$ de-meaned BTC block bootstrap preserving volatility clustering at zero long-term drift (\texttt{Buy\_Hold} $= 0.99\text{x}$, DD $98.5\%$), \texttt{BEDROCK} yields $19.62\text{x}$ GeoMean ($18.02\text{x}$ median) vs.\ \texttt{Shannon} $12.27\text{x}$ and \texttt{TSMOM} $4.18\text{x}$. Chronological 4-era BTC~5m splits ($10\text{ bps}$, $0\%$ APY) confirm positive returns across every regime: 2017--2019 ($3.63\text{x}$ vs.\ Hold $1.69\text{x}$), 2020--2021 ($4.76\text{x}$ vs.\ $6.42\text{x}$), 2022--2023 bear ($1.11\text{x}$ vs.\ $0.91\text{x}$), and 2024--2026 ($1.43\text{x}$ vs.\ $1.40\text{x}$).
+In 20-year synthetic futures at $0\%$ APY (50 paths/regime, Fig.~\ref{fig:mc20y}b), \texttt{BEDROCK} returns $1.50\text{x}$ ($71.0\%$ DD) on \texttt{ZeroDrift\_RW} (trailing \texttt{Shannon} $2.71\text{x}$ and \texttt{TSMOM} $1.64\text{x}$), collapses openly to $0.08\text{x}$ in stationary \texttt{Flat\_OU\_Chop} (confirming Theorem~\ref{thm:boundaries}(iii), vs.\ \texttt{Shannon} $2.04\text{x}$), and compounds $19.62\text{x}$ on a $100\%$ de-meaned BTC block bootstrap (\texttt{Buy\_Hold} $=0.99\text{x}$) vs.\ \texttt{Shannon} $12.27\text{x}$ and \texttt{TSMOM} $4.18\text{x}$. Across 4 chronological BTC~5m eras ($10\text{ bps}$, $0\%$ APY), \texttt{BEDROCK} generates positive returns in every era: 2017--2019 ($3.63\text{x}$ vs.\ Hold $1.69\text{x}$), 2020--2021 ($4.76\text{x}$ vs.\ $6.42\text{x}$), 2022--2023 bear ($1.11\text{x}$ vs.\ $0.91\text{x}$), and 2024--2026 ($1.43\text{x}$ vs.\ $1.40\text{x}$).
 
-\section{Limitations and Future Work}
-\begin{enumerate}
-  \item \textbf{Single-Asset Statistical Power ($0\%$ APY):} Without cash yield, BTC $P$-only Sharpe advantage over passive \texttt{Buy\_Hold} has Ledoit--Wolf $p = 0.081$; significance relies on cross-topology cycles ($p = 0.007$) and 49-asset validation.
-  \item \textbf{Pure OU / Mean-Reverting Regimes:} Theorem~\ref{thm:boundaries}(iii) shows trend-gated allocation suffers negative lag covariance in strict sideways chop ($0.08\text{x}$ at $0\%$ APY).
-  \item \textbf{Execution \& Custody Gaps:} Spot $0\%$ cash APY assumes exchange idle liquidity; claiming T-bill carry requires off-exchange custody or tokenized treasuries.
-\end{enumerate}
+\section{Limitations and Conclusion}
+Three honest limitations bound BEDROCK: (1) under $0\%$ APY, BTC $P$-only Sharpe advantage over passive \texttt{Buy\_Hold} sits at $p_{\text{LW}}=0.081$, making multi-topology cycles ($p=0.007$) and 49-asset evidence essential; (2) strict mean-reverting OU regimes trigger negative lag covariance ($0.08\text{x}$ over 20 years); and (3) smooth secular equities (\texttt{NVDA} $14.60\text{x}$ vs.\ Hold $65.22\text{x}$; \texttt{SPY} $2.41\text{x}$ vs.\ $3.85\text{x}$, Appendix~B) naturally out-compound risk-managed cash rules. Overall, combining Lean~4 structural guarantees with pruned causal filtering yields a parsimonious spot controller achieving zero liquidations across 196 daily tests and top cross-asset median risk-adjusted returns.
 
-\section{Conclusion}
-BEDROCK demonstrates how formal Lean~4 risk verification and rigorous multi-topology, zero-APY evaluation expose both genuine strengths and exact failure domains. Pruning the redundant 1-hour oscillator leaves a parsimonious spot controller achieving zero liquidations across $196$ daily backtests, top cross-asset median risk-adjusted returns ($2.93\text{x}$, Sharpe $0.69$ at $0\%$ APY), and competitive resilience against modern online-learning and deep-momentum baselines.
+\appendix
+\section{Step-by-Step Algebraic Proofs}
+\label{app:proofs}
+
+\textbf{Proof of Proposition~\ref{prop:spot}.} Let $p,a,b \in [0,1]$. Then $p a + (1-p)b \ge 0$ and $1 - (pa+(1-p)b) = p(1-a)+(1-p)(1-b) \ge 0$, closing $[0,1]$ under convex blends and products (\texttt{convex\_comb\_unit}, \texttt{cvt\_pipeline\_unit}). For post-step equity, $\Delta w \le 1$ and $\tau < 1 \implies 1-\tau\Delta w > 0$; if $w=0$ then $(1-w)(1+r_f)+wR = 1+r_f \ge 1 > 0$, while if $w>0$ then $wR > 0$ (\texttt{spot\_zero\_ruin\_pos}). For margin leverage $L>1$, linear equity after gross shock $R=(L-1)/L$ equals $(1-L)+L(L-1)/L = 0$ (\texttt{margin\_ruin\_threshold}). For discrete drop $\delta \in (0,1)$, equity factor $(1-L)+L(1-\delta) = 1-L\delta > 0 \iff L < 1/\delta$ (\texttt{discrete\_jump\_survival\_iff}). $\blacksquare$
+
+\textbf{Proof of Proposition~\ref{prop:smooth}.} For $0 \le u_1 \le u_2 \le 1$ and $p \in [0,1]$, factoring differences gives
+\begin{equation*}
+  H_p(u_2)-H_p(u_1) = (u_2-u_1)\big[(1-p)\Phi(u_1,u_2) + p((1-u_1)+(1-u_2))\big],
+\end{equation*}
+where $\Phi(u_1,u_2) = 2u_1(1-u_1)+2u_2(1-u_2)+u_1(1-u_2)+u_2(1-u_1)$. Positivity of $u_i(1-u_j)$ proves $\Phi \ge 0$, while the sum-of-squares identity $2(2-\Phi) = 3(u_1+u_2-1)^2 + 1 + (u_2-u_1)^2 > 0$ establishes $\Phi \le 2$. Since $(1-u_1)+(1-u_2) \in [0,2]$, their convex combination lies in $[0,2]$, proving monotonicity and global Lipschitz-2 smoothness (\texttt{hermiteRamp\_monotone\_and\_lipschitz2}). Substituting $w=-s$ ($s>0$) into Shannon excess growth $\gamma^*(w)=\frac{1}{2}w(1-w)\sigma^2$ yields $\gamma^*(-s) = -\frac{1}{2}s(1+s)\sigma^2 < 0$ (\texttt{short\_kills\_shannon}), proving rebalancing short exposure drains wealth via variance. $\blacksquare$
+
+\textbf{Proof of Theorem~\ref{thm:boundaries}.} Over an up-move $(1+u)$ followed by reciprocal drop $1/(1+u)$ ($u>0$, passive hold $=1.00$), rebalancing at constant $w \in (0,1)$ leaves wealth
+\begin{equation*}
+  (1+wu)\!\left(1-\frac{wu}{1+u}\right) = \frac{(1+u)+w(1-w)u^2}{1+u} = 1 + \frac{w(1-w)u^2}{1+u} > 1
+\end{equation*}
+(\texttt{zero\_drift\_roundtrip\_beats\_hold}). Subtracting quadratic friction $c_{\text{drag}}$ at optimal $w=\frac{1}{2}$ yields net surplus $\frac{1}{8}\sigma^2 - c_{\text{drag}} > 0 \iff \sigma^2 > 8c_{\text{drag}}$ (\texttt{leland\_breakeven\_iff}). Expanding $(x_1+x_2)^2 - (x_1^2+x_2^2) = 2x_1x_2$ (\texttt{pathwise\_energy\_conservation}) directly explains why $x_1x_2 < 0$ in Ornstein--Uhlenbeck chop penalizes trend tracking relative to constant-mix. $\blacksquare$
+
+\section{Hyperparameters, Baselines, \& Asset Details}
+\label{app:details}
+
+Table~\ref{tab:params} summarizes fixed engine constants (perturbed $\pm 20\%$ in Fig.~\ref{fig:ablation}b). Modern baselines follow: \texttt{ONS\_OLPS06} updating Newton portfolio steps $w_{t+1} = \Pi_{[0,1]}(w_t + \frac{1}{\beta} A_t^{-1}\nabla_t)$ with $\eta=0, \beta=0.5, \delta=0.125$; \texttt{HMM\_Regime20} fitting causal expanding-window 2-state diagonal Gaussian HMM posteriors re-estimated monthly; and \texttt{DMN\_LSTM19} training a 1-layer causal LSTM (hidden size 16) minimizing negative daily Sharpe ratio on expanding/rolling causal features (normalized 5/20/60d log-returns, MACD-style trend, 20/60d EWMA vol). Table~\ref{tab:perasset} illustrates representative daily assets across all five classes ($4\%$ APY, realistic $5\text{--}500\text{ bps}$ fees).
+
+\begin{table}[t]
+\centering
+\caption{Canonical BEDROCK Hyperparameters (Fixed Across All Assets).}
+\label{tab:params}
+\scriptsize
+\begin{tabular}{lll}
+\toprule
+Module & Constant / Expression & Canonical Value \\
+\midrule
+Trend Primitives & EMA / SMA horizons & 21, 50, 200d; TSMOM 14--180d \\
+BPV / BOCPD & $\lambda_{\text{base}}$, surprise thresh & $0.012 \le \lambda_d \le 0.18$, $z_{\text{th}}=2.2$ \\
+Kalman / IR & $k_{\text{lvl}}, k_{\text{vel}}, \alpha_{\text{IR}}$ & $0.12\text{--}0.55$, $0.015\text{--}0.08$, $2/91$ \\
+Hermite / Schmitt & Bear midpoint, streak & $\theta_b=-0.16-0.22c_{\text{calm}}$, 3d \\
+Leland Band & $b_{\text{base}}$, extreme gate & $\text{bc}\in[15,80]\text{bps}$, $\tau\ge 2\%$ \\
+Overlays & \texttt{MX} cap / \texttt{Aurum} & $L_{\max}=1.80$, $(1-w_t^{\text{spot}})w_t^{\text{PAXG}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Representative Daily Assets on $P_{\text{Real}}$ ($4\%$ APY, Realistic Fees).}
+\label{tab:perasset}
+\scriptsize
+\begin{tabular}{llccccc}
+\toprule
+Asset & Fee & \texttt{Hold} & \texttt{TSMOM} & \texttt{ONS06} & \texttt{DMN19} & \textbf{\texttt{BEDROCK}} \\
+\midrule
+\texttt{BTC}  & 15bps & 13.91x & 9.16x & 16.70x & 2.91x & \textbf{28.09x} (DD 43.9\%) \\
+\texttt{ETH}  & 15bps & 5.46x  & 6.18x & 12.06x & 1.67x & \textbf{21.98x} (DD 42.9\%) \\
+\texttt{SOL}  & 15bps & 24.71x & 5.86x & 32.58x & 8.62x & \textbf{111.20x} (Sh 1.48) \\
+\texttt{DOGE} & 30bps & 12.61x & 9.90x & 17.19x & 1.70x & \textbf{53.34x} (DD 60.1\%) \\
+\texttt{PEPE} & 30bps & 1.71x  & 3.01x & 2.40x  & 2.68x & \textbf{4.05x} (DD 58.9\%) \\
+\texttt{PAXG} & 5bps  & 1.85x  & 1.89x & 1.94x  & 1.17x & \textbf{2.02x} (DD 18.6\%) \\
+\texttt{SPY}  & 5bps  & \textbf{3.85x} & 2.42x & 2.52x & 2.25x & 2.41x (DD \textbf{14.5\%}) \\
+\texttt{NVDA} & 5bps  & \textbf{65.22x}& 16.78x& 17.83x& 7.68x & 14.60x (DD 34.6\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{thebibliography}{99}
 \bibitem{kelly1956} J.~L. Kelly, ``A New Interpretation of Information Rate,'' \emph{Bell Syst. Tech. J.}, vol.~35, no.~4, pp.~917--926, 1956.
