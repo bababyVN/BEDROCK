@@ -7,7 +7,7 @@
   - 2-Column Conference LaTeX: [`paper/BEDROCK_Paper.tex`](paper/BEDROCK_Paper.tex)
   - Compiled PDF: [`paper/BEDROCK_Paper.pdf`](paper/BEDROCK_Paper.pdf)
   - Full Technical Markdown: [`paper/BEDROCK_Paper.md`](paper/BEDROCK_Paper.md)
-  - **Reader-Friendly Guide (Tiếng Việt — Giải thích dễ hiểu & trung thực):** [`docs/BEDROCK_Explained_VN.md`](docs/BEDROCK_Explained_VN.md)
+  - **Reader-Friendly Explainer Guide (Plain-English Intuition & Honest Boundaries):** [`docs/BEDROCK_Explained.md`](docs/BEDROCK_Explained.md)
 - **Lean 4 Formal Safety Proofs (`0 sorry`):** [`proofs/BEDROCK.lean`](proofs/BEDROCK.lean) — proves `[0, 1]` spot bounds, zero ruin under finite fees, Lipschitz-2 smooth ramp gates, asymmetric trend exit, shock leverage ceilings, and exact zero-drift round-trip/OU failure conditions.
 - **Econometric & Capacity Audits:** [`stat_tests.py`](stat_tests.py) (Ledoit–Wolf, PSR/DSR, Hansen SPA) & [`run_capacity_and_runtime_audit.py`](run_capacity_and_runtime_audit.py) (Square-Root ADV Market Impact + Compute Budget).
 
