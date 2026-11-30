@@ -112,8 +112,8 @@ All theorems in [`proofs/BEDROCK.lean`](../proofs/BEDROCK.lean) (`0 sorry`) cert
 | **`BEDROCK_MX`** | **42.14x (1.23)** | 2.40x | **126.01x** | **79.34x** | **33.99x (1.17)** | 1.87x | **79.19x** | **49.86x** |
 | `BEDROCK_Aurum` (vs Au) | 46.91x (1.31) | 1.88x | 113.88x | 113.36x | 40.94x (1.27) | 1.56x | 81.70x | 87.80x |
 
-- **Econometric Significance (`10 bps`, `stat_tests.py`):** At `4%` APY (`P`), `BEDROCK` Sharpe $=1.235$, `PSR` $=0.9999$, `DSR (N=25)` $=0.9700$, Hansen SPA $p=1.000$, Ledoit–Wolf **$p=0.045$** vs. `Buy_Hold` (**$p=0.004$** Mountain, **$p=0.006$** Valley), **$p=0.023$** vs. `DMN_LSTM19`, **$p=0.005$** vs. `ONS_OLPS06`. At `0%` Cash APY (`P`), `BEDROCK` Sharpe $=1.170$, `DSR` $=0.9531$, SPA $p=1.000$, **$p=0.025$** vs. `DMN_LSTM19`, **$p=0.006$** vs. `ONS_OLPS06`, **$p=0.007$** vs. `Buy_Hold` (`Mountain`), while `P`-only vs. `Buy_Hold` relaxes to $p=0.081$.
-- **Stressed Execution (`0%` APY, `30 bps` on `P`):** `BEDROCK` yields **18.16x** (Sharpe `1.04`, DD `47.2%`) and `BEDROCK_MX` **21.01x** vs. `Buy_Hold` $13.89\times$ and `TSMOM` $6.42\times$. Under simultaneous $+24\text{h}$ lag + $30\text{ bps}$, pre-pruned `BEDROCK` preserved $16.30\times$ (DD $51.1\%$).
+- **Econometric Significance (`10 bps`, `stat_tests.py`):** At `4%` APY (`P`), `BEDROCK` Sharpe $=1.235$, `PSR` $=0.9999$, `DSR (N=25)` $=0.9700$, Hansen SPA $p=1.000$ (testing $H_0$: none of the 8 evaluated non-leveraged/non-grid baselines—`Buy_Hold`, `SMA200_Faber`, `TSMOM_MOP12`, `VolManaged_MM17`, `Shannon_50_50`, `ONS_OLPS06`, `HMM_Regime20`, `DMN_LSTM19`—achieves higher expected log-return than `BEDROCK`), Ledoit–Wolf **$p=0.045$** vs. `Buy_Hold` (**$p=0.004$** Mountain, **$p=0.006$** Valley), **$p=0.023$** vs. `DMN_LSTM19`, **$p=0.005$** vs. `ONS_OLPS06`. At `0%` Cash APY (`P`), `BEDROCK` Sharpe $=1.170$, `DSR` $=0.9531$, SPA $p=1.000$, **$p=0.025$** vs. `DMN_LSTM19`, **$p=0.006$** vs. `ONS_OLPS06`, **$p=0.007$** vs. `Buy_Hold` (`Mountain`), while `P`-only vs. `Buy_Hold` relaxes to $p=0.081$.
+- **Stressed Execution & Apples-to-Apples 1D Parity (`0%` APY):** At stressed `30 bps` on `P`, `BEDROCK` yields **18.16x** (Sharpe `1.04`, DD `47.2%`) and `BEDROCK_MX` **21.01x** vs. `Buy_Hold` $13.89\times$ and `TSMOM` $6.42\times$. Under simultaneous $+24\text{h}$ lag + $30\text{ bps}$, pre-pruned `BEDROCK` preserved $16.30\times$ (DD $51.1\%$). Furthermore, because `HMM_Regime20` and `DMN_LSTM19` (`1`-layer PyTorch LSTM, `hidden=10`, `8` causal features, `12` Adam steps at `lr=0.03` per rolling `504d` window refit every `540d`) operate on daily closes, evaluating `BEDROCK` restricted strictly to the identical `1D` resampled BTC series (`3,391` bars, `10 bps`, `0%` APY, [`btc_1d_parity_summary.csv`](results/btc_1d_parity_summary.csv)) yields **24.92x** (`41.4%` CAGR, Sharpe **1.15**, DD `45.5%`, `0.205s`) vs. `ONS_OLPS06 (1D)` `14.67x` (Sh `0.90`), `Buy_Hold` `13.92x` (`0.76`), `TSMOM` `7.59x` (`1.03`), `HMM_Regime20` `3.85x` (`0.68`, `0.175s`), and `DMN_LSTM19` `2.16x` (`0.42`, `0.376s`).
 
 ### 5.2 49-Asset Daily Benchmark, Component Ablation, 4-Era Audit, & 20y MC
 
@@ -122,6 +122,8 @@ All theorems in [`proofs/BEDROCK.lean`](../proofs/BEDROCK.lean) (`0 sorry`) cert
 | **All-49 $P_{\text{Real}}$ GeoMean (`0%`)** | 1.52x | 1.19x | **3.92x** | 3.62x | 0.98x | 2.46x | 3.28x |
 | **All-49 $P_{\text{Real}}$ Median (`0%`)** | 1.85x | 1.71x | 2.57x | 2.76x | 1.35x | 1.95x | **2.93x** |
 | **All-49 $P_{\text{Real}}$ Med Sharpe / AvgDD** | 0.61 / 83.1% | 0.50 / **42.1%** | 0.59 / 61.7% | 0.54 / 64.9% | 0.30 / 44.9% | 0.45 / 61.1% | **0.69** / 60.6% |
+| **All-49 `Mountain` Med / AvgDD (`0%`)** | 1.00x / 84.7% | 3.55x / **47.8%** | 4.44x / 78.3% | **5.32x** / 77.8% | --- | 2.38x / 71.1% | 3.99x / 73.1% |
+| **All-49 `Valley` Med / AvgDD (`0%`)** | 1.00x / 83.9% | 3.47x / **47.0%** | 4.44x / 76.5% | **5.32x** / 76.8% | --- | 2.31x / 70.6% | 3.94x / 71.7% |
 | **MC 20y `ZeroDrift_RW` (`0%` APY)** | 1.11x | 1.64x | **2.71x** | --- | --- | --- | 1.50x |
 | **MC 20y `Flat_OU_Chop` (`0%` APY)** | 0.99x | 0.12x | **2.04x** | --- | --- | --- | 0.08x |
 | **MC 20y `DeMeaned_Boot` (`0%` APY)** | 0.99x | 4.18x | 12.27x | --- | --- | --- | **19.62x** |
@@ -143,7 +145,7 @@ All theorems in [`proofs/BEDROCK.lean`](../proofs/BEDROCK.lean) (`0 sorry`) cert
 | All-49 (`5–500 bps` + `5%` ADV Cap) | `$1,000,000` | Med 2.25x (Geo 2.90x) | 0.48 | `+18.1 bps` | 19,483 |
 | All-49 (`5–500 bps` + `5%` ADV Cap) | `$10,000,000` | Med 2.01x (Geo 2.61x) | 0.51 | `+27.4 bps` | 27,058 |
 
-- **Post-JIT Runtime Benchmark ([`runtime_benchmark_summary.csv`](results/runtime_benchmark_summary.csv)):** `BEDROCK` processes all **974,857 BTC 5m bars** in **`1.153s`**, and all **49 daily assets** in **`2.842s` (`58.0 ms/asset`)** vs. `HMM_Regime20` `2.701s` (`55.1 ms/asset`), `ONS_OLPS06` `0.004s` (`0.1 ms/asset`), and rolling PyTorch `DMN_LSTM19` `3.940s` (`80.4 ms/asset`).
+- **Post-JIT Runtime Benchmark ([`runtime_benchmark_summary.csv`](results/runtime_benchmark_summary.csv)):** `BEDROCK` processes all **974,857 BTC 5m bars** in **`2.292s`**, **3,391 resampled BTC 1D bars** in **`0.205s`** (vs. `HMM_Regime20` `0.175s`, `DMN_LSTM19` `0.376s`), and all **49 daily assets** in **`5.299s` (`108.2 ms/asset`)** vs. `HMM_Regime20` `4.303s` (`87.8 ms/asset`), `ONS_OLPS06` `0.004s` (`0.1 ms/asset`), and rolling PyTorch `DMN_LSTM19` `7.428s` (`151.6 ms/asset`, $28.7\%$ slower than `BEDROCK`).
 
 ---
 
@@ -175,3 +177,25 @@ All theorems in [`proofs/BEDROCK.lean`](../proofs/BEDROCK.lean) (`0 sorry`) cert
 | `PAXG` | Commodity (`5 bps`) | 1.85x | 1.89x | 1.59x | 1.94x | 1.17x | **2.02x** (DD 18.6%) |
 | `SPY` | Index (`5 bps`) | **3.85x** | 2.42x | 2.48x | 2.52x | 2.25x | 2.41x (DD **14.5%**) |
 | `NVDA` | Stock (`5 bps`) | **65.22x** | 16.78x | 13.55x | 17.83x | 7.68x | 14.60x (DD 34.6%) |
+
+---
+
+## References
+
+1. Kelly, J. L. (1956). A New Interpretation of Information Rate. *Bell System Technical Journal*, 35(4), 917–926.
+2. Fernholz, R. (2002). *Stochastic Portfolio Theory*. Springer.
+3. Cover, T. M. (1991). Universal Portfolios. *Mathematical Finance*, 1(1), 1–29.
+4. Helmbold, D. P., Schapire, R. E., Singer, Y., & Warmuth, M. K. (1998). On-Line Portfolio Selection Using Multiplicative Updates. *Mathematical Finance*, 8(4), 325–347.
+5. Agarwal, A., Hazan, E., Kale, S., & Schapire, R. E. (2006). Algorithms for Portfolio Management based on the Newton Method (`ONS_OLPS06`). *ICML*.
+6. Faber, M. T. (2007). A Quantitative Approach to Tactical Asset Allocation (`SMA200_Faber`). *Journal of Wealth Management*, 9(4), 69–79.
+7. Moskowitz, T. J., Ooi, Y. H., & Pedersen, L. H. (2012). Time Series Momentum (`TSMOM_MOP12`). *Journal of Financial Economics*, 104(2), 228–250.
+8. Moreira, A., & Muir, T. (2017). Volatility-Managed Portfolios (`VolManaged_MM17`). *Journal of Finance*, 72(4), 1611–1644.
+9. Hamilton, J. D. (1989). A New Approach to the Economic Analysis of Nonstationary Time Series and the Business Cycle (`HMM_Regime20`). *Econometrica*, 57(2), 357–384.
+10. Lim, B., Zohren, S., & Roberts, S. (2019). Enhancing Time-Series Momentum Strategies Using Deep Neural Networks (`DMN_LSTM19`). *Journal of Financial Data Science*, 1(4), 19–38.
+11. Ledoit, O., & Wolf, M. (2008). Robust Performance Hypothesis Testing with the Sharpe Ratio. *Journal of Empirical Finance*, 15(5), 850–859.
+12. Bailey, D. H., & López de Prado, M. (2014). The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting, and Non-Normality. *Journal of Portfolio Management*, 40(5), 94–107.
+13. Hansen, P. R. (2005). A Test for Superior Predictive Ability (SPA). *Journal of Business & Economic Statistics*, 23(4), 365–380.
+14. Leland, H. E. (1985). Option Pricing and Replication with Transactions Costs. *Journal of Finance*, 40(5), 1283–1301.
+15. Whalley, A. E., & Wilmott, P. (1997). An Asymptotic Analysis of an Optimal Hedging Model for Option Pricing with Transaction Costs. *Mathematical Finance*, 7(3), 307–324.
+16. Barndorff-Nielsen, O. E., & Shephard, N. (2004). Power and Bipower Variation with Stochastic Volatility and Jumps. *Journal of Financial Econometrics*, 2(1), 1–37.
+17. Adams, R. P., & MacKay, D. J. C. (2007). Bayesian Online Changepoint Detection (`BOCPD`). *arXiv:0710.3742*.

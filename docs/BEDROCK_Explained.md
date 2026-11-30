@@ -89,7 +89,7 @@ Fixed-fee backtests overlook a practical question: *how much capital can actuall
   - **Equities / ETFs / Gold ($N=13$):** virtually unaffected up to `$10M` (`2.68x -> 2.56x` GeoMean, `+2.7 bps`).
   - **Major Crypto ($N=9$):** solid through `$1M` (`24.29x -> 19.54x`), tapering to `14.38x` at `$10M`.
   - **Illiquid Memes / Web3 / CS2 Skins ($N=27$):** slippage jumps from `+16.9 bps` (`$10k`) to **`+40.3 bps` (`$10M`)**, compressing median return to **`1.01x`**. Small illiquid markets strictly suit `$10k–$100k` accounts.
-- **Execution Speed (`Runtime Benchmark`):** Post-JIT single-thread CPU processes all **974,857 BTC 5m bars in `1.153s`**, and all **49 daily assets in `2.842s` (`58.0 ms/asset`)**—outpacing rolling PyTorch `DMN_LSTM19` (`3.940s`, `80.4 ms/asset`) and matching causal `HMM_Regime20` (`2.701s`).
+- **Execution Speed (`Runtime Benchmark`):** Post-JIT single-thread CPU processes all **974,857 BTC 5m bars in `2.292s`**, **3,391 resampled 1D BTC bars in `0.205s`** (`24.92x` / Sharpe `1.15` vs. `DMN_LSTM19` `2.16x` / `0.42` in `0.376s`), and all **49 daily assets in `5.299s` (`108.2 ms/asset`)**—`28.7%` faster than rolling PyTorch `DMN_LSTM19` (`7.428s`, `151.6 ms/asset`) and comparable to causal `HMM_Regime20` (`4.303s`).
 
 ---
 
@@ -109,7 +109,7 @@ python run_sota_benchmarks.py
 python run_capacity_and_runtime_audit.py
 ```
 
-Or launch the interactive web replay simulator across all 49 assets:
+Or launch the interactive Streamlit dashboard ([`bedrock_app.py`](../bedrock_app.py)) across all 49 assets:
 ```powershell
-python live_replay_ui/server.py
+streamlit run bedrock_app.py
 ```

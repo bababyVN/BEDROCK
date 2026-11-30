@@ -189,7 +189,7 @@ Strategy & $P$ ($4\%$) & $1/P$ ($4\%$) & Mtn ($4\%$) & Val ($4\%$) & $P$ ($0\%$)
 
 \begin{table}[t]
 \centering
-\caption{BTC~5m Econometric Significance ($10\text{ bps}$ Taker; CBB $B=1{,}000$, DSR $N=25$, Hansen SPA).}
+\caption{BTC~5m Econometric Significance ($10\text{ bps}$ Taker; CBB $B=1{,}000$, DSR $N=25$, Hansen SPA with $H_0$: no rival among the 8 evaluated non-leveraged baselines achieves higher expected log-return than \texttt{BEDROCK}).}
 \label{tab:stats}
 \scriptsize
 \begin{tabular}{llcccc}
@@ -212,11 +212,12 @@ $0\%$ APY & $1/P$: vs \texttt{Buy\_Hold} & $+0.442$ & 0.112 & 0.190 & 0.739 \\
 \end{table}
 
 \subsection{BTC 5m Performance, Statistical Tests, \& Fee Stress}
-Tables~\ref{tab:btc4}--\ref{tab:stats} and Fig.~\ref{fig:btc4topo} establish three empirical findings on BTC~5m ($10\text{ bps}$ taker):
+Tables~\ref{tab:btc4}--\ref{tab:stats} and Fig.~\ref{fig:btc4topo} establish four empirical findings on BTC~5m ($10\text{ bps}$ taker):
 \begin{enumerate}
-  \item Under $4\%$ APY, canonical \texttt{BEDROCK} returns $34.12\text{x}$ ($46.3\%$ CAGR, Sharpe $1.23$, MaxDD $42.7\%$) vs.\ \texttt{Buy\_Hold} $13.92\text{x}$ ($0.76$, DD $84.0\%$), beating \texttt{Buy\_Hold} ($p_{\text{LW}}=0.045$), \texttt{DMN\_LSTM19} ($p=0.023$), and \texttt{ONS\_OLPS06} ($p=0.005$) with $\text{DSR}=0.970$ and Hansen SPA $p=1.000$.
+  \item Under $4\%$ APY, canonical \texttt{BEDROCK} returns $34.12\text{x}$ ($46.3\%$ CAGR, Sharpe $1.23$, MaxDD $42.7\%$) vs.\ \texttt{Buy\_Hold} $13.92\text{x}$ ($0.76$, DD $84.0\%$), beating \texttt{Buy\_Hold} ($p_{\text{LW}}=0.045$), \texttt{DMN\_LSTM19} ($p=0.023$), and \texttt{ONS\_OLPS06} ($p=0.005$) with $\text{DSR}=0.970$ and Hansen SPA $p=1.000$ (under $H_0$ that none of the 8 non-leveraged/non-grid rivals---\texttt{Buy\_Hold}, \texttt{Faber}, \texttt{TSMOM}, \texttt{VolMgd}, \texttt{Shannon}, \texttt{ONS}, \texttt{HMM}, \texttt{DMN\_LSTM19}---exceed \texttt{BEDROCK}'s expected log-return).
   \item Stripping risk-free APY to $0\%$ leaves significant outperformance over \texttt{DMN\_LSTM19} ($p=0.025$), \texttt{ONS\_OLPS06} ($p=0.006$), and full-cycle \texttt{Mountain}/\texttt{Valley} paths ($p=0.007$--$0.015$; $\text{DSR}=0.943$), while single-path $P$ significance vs.\ \texttt{Buy\_Hold} relaxes to $p=0.081$, reinforcing why single-asset $P$ tests alone are insufficient.
   \item Under stressed $30\text{ bps}$ friction and $0\%$ APY on $P$, \texttt{BEDROCK} achieves \textbf{18.16x} (Sharpe $1.04$, DD $47.2\%$) and \texttt{BEDROCK\_MX} \textbf{21.01x}, outperforming \texttt{Buy\_Hold} ($13.89\text{x}$), \texttt{Faber200} ($11.67\text{x}$), \texttt{TSMOM} ($6.42\text{x}$), and \texttt{DMN\_LSTM19} ($2.49\text{x}$). With simultaneous $+24\text{h}$ lag and $30\text{ bps}$ friction, pre-pruned BEDROCK maintained $16.30\text{x}$ (DD $51.1\%$).
+  \item \textbf{Apples-to-Apples 1D Parity (\texttt{DMN\_LSTM19} Fairness):} Because \texttt{HMM\_Regime20} and \texttt{DMN\_LSTM19} (1-layer LSTM, hidden size 10, 8 causal features, 12 Adam steps at $\text{lr}=0.03$ over rolling 504d windows refit every 540d) update on resampled daily closes, we also benchmark \texttt{BEDROCK} restricted exclusively to the identical resampled \texttt{1D} BTC series ($3{,}391$ daily bars, $10\text{ bps}$, $0\%$ APY, \texttt{btc\_1d\_parity\_summary.csv}). On identical daily bars, \texttt{BEDROCK (1D)} returns \textbf{24.92x} ($41.4\%$ CAGR, Sharpe \textbf{1.15}, DD $45.5\%$) vs.\ \texttt{ONS\_OLPS06 (1D)} $14.67\text{x}$ (Sh $0.90$; notably stronger at 1D than at 5m where churn hurts), \texttt{Buy\_Hold} $13.92\text{x}$ ($0.76$), \texttt{TSMOM} $7.59\text{x}$ ($1.03$), \texttt{HMM\_Regime20} $3.85\text{x}$ ($0.68$), and \texttt{DMN\_LSTM19} $2.16\text{x}$ ($0.42$).
 \end{enumerate}
 
 \subsection{Component Ablation, Pruning, \& $\pm 20\%$ Plateau}
@@ -251,7 +252,7 @@ Pipeline Stage & $4\%$ Mult & $0\%$ Mult & Sh ($4\%$/$0\%$) & Trades \\
 \end{figure*}
 
 \subsection{49-Asset Daily Benchmark, 20-Year Monte Carlo, \& 4-Era Audit}
-Across 49 daily assets under per-class fees ($5\text{--}500\text{ bps}$) and $0\%$ APY (Table~\ref{tab:all49}, Fig.~\ref{fig:mc20y}a), \texttt{Shannon\_50\_50} ($3.92\text{x}$) and \texttt{ONS\_OLPS06} ($3.62\text{x}$) hold higher $P_{\text{Real}}$ geometric means driven by convex volatile tokens, whereas \textbf{\texttt{BEDROCK} achieves the highest median wealth ($2.93\text{x}$, CAGR $14.0\%$) and median Sharpe ($0.69$)} with \textbf{$0/196$ liquidations} (vs.\ $28/196$ for \texttt{SMA200\_1.5x\_Lev} at $0\%$ APY, $29/196$ at $4\%$).
+Across 49 daily assets under per-class fees ($5\text{--}500\text{ bps}$) and $0\%$ APY (Table~\ref{tab:all49}, Fig.~\ref{fig:mc20y}a), \texttt{Shannon\_50\_50} ($3.92\text{x}$) and \texttt{ONS\_OLPS06} ($3.62\text{x}$) hold higher $P_{\text{Real}}$ geometric means driven by convex volatile tokens, whereas \textbf{\texttt{BEDROCK} achieves the highest median wealth ($2.93\text{x}$, CAGR $14.0\%$) and median Sharpe ($0.69$)} with \textbf{$0/196$ liquidations} (vs.\ $28/196$ for \texttt{SMA200\_1.5x\_Lev} at $0\%$ APY, $29/196$ at $4\%$). Candidly, on daily \texttt{Mountain} ($P\!\to\!1/P$) and \texttt{Valley} ($1/P\!\to\!P$) cycles at $0\%$ APY, constant-mix/online baselines \texttt{ONS\_OLPS06} ($5.32\text{x}$) and \texttt{Shannon\_50\_50} ($4.44\text{x}$) attain higher median terminal multiples than \texttt{BEDROCK} ($3.99\text{x}$ and $3.94\text{x}$), whereas \texttt{BEDROCK} achieves the lowest average drawdown ($73.1\%$ / $71.7\%$) and top median Sharpe ($0.45$).
 
 \begin{table}[t]
 \centering
@@ -284,7 +285,7 @@ Val & \texttt{Shan} / \texttt{ONS} / \textbf{\texttt{BED}} & \textbf{10.1}/9.89/
 In 20-year synthetic futures at $0\%$ APY (50 paths/regime, Fig.~\ref{fig:mc20y}b), \texttt{BEDROCK} returns $1.50\text{x}$ ($71.0\%$ DD) on \texttt{ZeroDrift\_RW} (trailing \texttt{Shannon} $2.71\text{x}$ and \texttt{TSMOM} $1.64\text{x}$), collapses openly to $0.08\text{x}$ in stationary \texttt{Flat\_OU\_Chop} (confirming Theorem~\ref{thm:boundaries}(iii), vs.\ \texttt{Shannon} $2.04\text{x}$), and compounds $19.62\text{x}$ on a $100\%$ de-meaned BTC block bootstrap (\texttt{Buy\_Hold} $=0.99\text{x}$) vs.\ \texttt{Shannon} $12.27\text{x}$ and \texttt{TSMOM} $4.18\text{x}$. Across 4 chronological BTC~5m eras ($10\text{ bps}$, $0\%$ APY), \texttt{BEDROCK} generates positive returns in every era: 2017--2019 ($3.63\text{x}$ vs.\ Hold $1.69\text{x}$), 2020--2021 ($4.76\text{x}$ vs.\ $6.42\text{x}$), 2022--2023 bear ($1.11\text{x}$ vs.\ $0.91\text{x}$), and 2024--2026 ($1.43\text{x}$ vs.\ $1.40\text{x}$).
 
 \subsection{Liquidity Capacity (\texttt{ADV} Impact) \& Compute Budget}
-To evaluate real-world capital scalability beyond fixed fees, we impose a causal ($\mathcal{F}_{t-1}$) Almgren--Chriss square-root market impact penalty $\tau_{\text{eff}}(t) = \tau_{\text{class}} + 0.50\,\sigma_d(t-1)\sqrt{|\text{trade}_t|/\text{ADV}_{20}(t-1)}$ at bar open, capped at $2\%$ daily ADV on BTC~5m and $5\%$ daily ADV across the 49 daily series ($0\%$ APY, \texttt{run\_capacity\_and\_runtime\_audit.py}). Table~\ref{tab:capacity} shows BTC spot remains above passive \texttt{Buy\_Hold} ($13.92\text{x}$) up to $\$10\text{M}$ AUM ($15.36\text{x}$, Sharpe $1.01$, $+8.75\text{ bps}$ avg.\ impact) before liquidity caps degrade returns at $\$50\text{M}$--$\$250\text{M}$. Cross-sectionally, Equities/ETFs/Gold ($N=13$) remain immune up to $\$10\text{M}$ ($2.68\text{x}\to 2.56\text{x}$ GeoMean), whereas illiquid Meme/Web3/CS2 markets ($N=27$) decay toward $1.01\text{x}$ median at $\$10\text{M}$ ($+40.3\text{ bps}$ avg.\ impact), restricting illiquid venues strictly to $\$10\text{k}$--$\$100\text{k}$ deployments. Table~\ref{tab:runtime} confirms parsimonious compute efficiency: post-JIT, pruned \texttt{BEDROCK} executes $974{,}857$ BTC~5m bars in $1.153\text{s}$ and all 49 daily assets in $2.842\text{s}$ ($58.0\text{ ms/asset}$), $28\%$ faster than rolling PyTorch \texttt{DMN\_LSTM19} ($3.940\text{s}$).
+To evaluate real-world capital scalability beyond fixed fees, we impose a causal ($\mathcal{F}_{t-1}$) Almgren--Chriss square-root market impact penalty $\tau_{\text{eff}}(t) = \tau_{\text{class}} + 0.50\,\sigma_d(t-1)\sqrt{|\text{trade}_t|/\text{ADV}_{20}(t-1)}$ at bar open, capped at $2\%$ daily ADV on BTC~5m and $5\%$ daily ADV across the 49 daily series ($0\%$ APY, \texttt{run\_capacity\_and\_runtime\_audit.py}). Table~\ref{tab:capacity} shows BTC spot remains above passive \texttt{Buy\_Hold} ($13.92\text{x}$) up to $\$10\text{M}$ AUM ($15.36\text{x}$, Sharpe $1.01$, $+8.75\text{ bps}$ avg.\ impact) before liquidity caps degrade returns at $\$50\text{M}$--$\$250\text{M}$. Cross-sectionally, Equities/ETFs/Gold ($N=13$) remain immune up to $\$10\text{M}$ ($2.68\text{x}\to 2.56\text{x}$ GeoMean), whereas illiquid Meme/Web3/CS2 markets ($N=27$) decay toward $1.01\text{x}$ median at $\$10\text{M}$ ($+40.3\text{ bps}$ avg.\ impact), restricting illiquid venues strictly to $\$10\text{k}$--$\$100\text{k}$ deployments. Table~\ref{tab:runtime} confirms parsimonious compute efficiency: post-JIT, pruned \texttt{BEDROCK} executes $974{,}857$ BTC~5m bars in $2.292\text{s}$ ($0.205\text{s}$ on resampled 1D BTC vs.\ $0.376\text{s}$ for \texttt{DMN\_LSTM19}) and all 49 daily assets in $5.299\text{s}$ ($108.2\text{ ms/asset}$), $28.7\%$ faster than rolling PyTorch \texttt{DMN\_LSTM19} ($7.428\text{s}$).
 
 \begin{table}[t]
 \centering
@@ -317,14 +318,15 @@ All-49 ($5\%$ ADV) & $\$10\text{M}$ & 2.01x (Geo 2.61) & 0.51 & $+27.4$ & 27,058
 \toprule
 Dataset & Model & Total (s) & ms / Asset \\
 \midrule
-BTC 5m (974,857 bars) & \texttt{BEDROCK} (Pruned, 5m) & 1.153 & 1,152.6 \\
-BTC 5m (974,857 bars) & \texttt{ONS\_OLPS06} (Numba 5m)& 0.018 & 18.0 \\
-BTC 1D Resampled      & \texttt{HMM\_Regime20} / \texttt{DMN\_LSTM19} & 0.106 / 0.183 & 105.6 / 183.0 \\
+BTC 5m (974,857 bars) & \texttt{BEDROCK} (Pruned, 5m) & 2.292 & 2,292.4 \\
+BTC 5m (974,857 bars) & \texttt{ONS\_OLPS06} (Numba 5m)& 0.028 & 28.0 \\
+BTC 1D Resampled (3,391) & \textbf{\texttt{BEDROCK}} (1D, \textbf{24.92x} / Sh \textbf{1.15}) & \textbf{0.205} & \textbf{205.0} \\
+BTC 1D Resampled (3,391) & \texttt{HMM20} (3.85x) / \texttt{DMN19} (2.16x) & 0.175 / 0.376 & 174.8 / 375.7 \\
 \midrule
 All-49 1D ($P_{\text{Real}}$) & \texttt{ONS\_OLPS06} (Numba) & 0.004 & 0.1 \\
-All-49 1D ($P_{\text{Real}}$) & \texttt{HMM\_Regime20} (EM causal) & 2.701 & 55.1 \\
-All-49 1D ($P_{\text{Real}}$) & \textbf{\texttt{BEDROCK}} (Pruned $O(T)$) & \textbf{2.842} & \textbf{58.0} \\
-All-49 1D ($P_{\text{Real}}$) & \texttt{DMN\_LSTM19} (PyTorch) & 3.940 & 80.4 \\
+All-49 1D ($P_{\text{Real}}$) & \texttt{HMM\_Regime20} (EM causal) & 4.303 & 87.8 \\
+All-49 1D ($P_{\text{Real}}$) & \textbf{\texttt{BEDROCK}} (Pruned $O(T)$) & \textbf{5.299} & \textbf{108.2} \\
+All-49 1D ($P_{\text{Real}}$) & \texttt{DMN\_LSTM19} (PyTorch) & 7.428 & 151.6 \\
 \bottomrule
 \end{tabular}
 \end{table}

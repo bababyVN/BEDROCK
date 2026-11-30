@@ -193,7 +193,12 @@ def run_runtime_benchmark(btc: pd.DataFrame, universe: list) -> None:
     t0 = time.perf_counter()
     _ = run_bedrock_backtest(btc, BedrockConfig(enable_1h_osc=False, cash_earn_apy=0.0, trading_days_yr=365.0, candles_per_day=288.0, fee_rate=0.0010))
     t_bed_btc = time.perf_counter() - t0
-    rows.append({"Dataset": f"BTC_5m ({n_btc:,} bars)", "Model": "BEDROCK (Pruned O(T))", "Total_Sec": round(t_bed_btc, 4), "PerAsset_ms": round(t_bed_btc * 1000.0, 2)})
+    rows.append({"Dataset": f"BTC_5m ({n_btc:,} bars)", "Model": "BEDROCK (Pruned O(T), 5m)", "Total_Sec": round(t_bed_btc, 4), "PerAsset_ms": round(t_bed_btc * 1000.0, 2)})
+
+    t0 = time.perf_counter()
+    _ = run_bedrock_backtest(d_btc, BedrockConfig(enable_1h_osc=False, cash_earn_apy=0.0, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0010))
+    t_bed_1d = time.perf_counter() - t0
+    rows.append({"Dataset": f"BTC_1D ({len(d_btc):,} bars)", "Model": "BEDROCK (1D Resampled)", "Total_Sec": round(t_bed_1d, 4), "PerAsset_ms": round(t_bed_1d * 1000.0, 2)})
 
     t0 = time.perf_counter()
     _ = _sim_ons_olps(o_btc, c_btc, 0.0, 0.0, 0.0010, 1_000_000.0, 0.25, 0.015)
@@ -327,11 +332,49 @@ def run_adv_capacity_audit(btc: pd.DataFrame, universe: list) -> None:
     print(df_cap.to_string(index=False))
 
 
+def run_btc_1d_parity_audit(btc: pd.DataFrame) -> None:
+    """Compare BEDROCK (1D resampled) vs 1D SOTA/ML baselines on the exact same daily BTC series (10bps, 0% APY)."""
+    print("\n=== 3. BTC 1D-RESAMPLED PARITY COMPARISON (10 bps, 0% APY) ===")
+    d_btc = resample_to_1d(btc)
+    yrs = (pd.to_datetime(d_btc["timestamp"].iloc[-1]) - pd.to_datetime(d_btc["timestamp"].iloc[0])).total_seconds() / (365.25 * 86400.0)
+    r1d = run_bedrock_backtest(
+        d_btc,
+        BedrockConfig(enable_1h_osc=False, cash_earn_apy=0.0, trading_days_yr=365.0, candles_per_day=1.0, fee_rate=0.0010),
+    )
+    fs_1d = full_stats(r1d.equity_curve, 1_000_000.0, yrs, cpd=1.0, tdy=365.0)
+    base_1d = evaluate_sota_baselines(d_btc, 365.0, 1.0, fee_rate=0.0010, cash_apy=0.0, include_ml_sota=True)
+
+    rows = [{
+        "Model": "BEDROCK (1D Resampled)",
+        "Mult": round(fs_1d["Mult"], 2),
+        "CAGR%": round(fs_1d["CAGR%"], 2),
+        "MaxDD%": round(fs_1d["MaxDD%"], 1),
+        "Sharpe": round(fs_1d["Sharpe"], 2),
+        "Calmar": round(fs_1d["Calmar"], 2),
+        "Trades": int(r1d.trade_count),
+    }]
+    for m_name in ("Buy_Hold", "SMA200_Faber", "TSMOM_MOP12", "ONS_OLPS06", "HMM_Regime20", "DMN_LSTM19"):
+        st = base_1d[m_name]
+        rows.append({
+            "Model": m_name + " (1D)",
+            "Mult": round(st["Mult"], 2),
+            "CAGR%": round(st["CAGR%"], 2),
+            "MaxDD%": round(st["MaxDD%"], 1),
+            "Sharpe": round(st["Sharpe"], 2),
+            "Calmar": round(st["Calmar"], 2),
+            "Trades": float("nan"),
+        })
+    df_p = pd.DataFrame(rows)
+    df_p.to_csv(OUT_DIR / "btc_1d_parity_summary.csv", index=False)
+    print(df_p.to_string(index=False))
+
+
 def main() -> None:
     btc = pd.read_parquet(DATA_DIR / "btcusdt_5m_full.parquet").sort_values("timestamp").reset_index(drop=True)
     universe, _ = load_all_49_assets()
     run_runtime_benchmark(btc, universe)
     run_adv_capacity_audit(btc, universe)
+    run_btc_1d_parity_audit(btc)
 
 
 if __name__ == "__main__":

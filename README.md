@@ -27,7 +27,7 @@ Based on component ablation ([`run_ablation_and_4era_audit.py`](run_ablation_and
 | **49 Daily Assets (`5–500 bps`, $P_{\text{Real}}$)** | **2.93x Median** (Geo `3.28x`, Sh **0.69**, `0/196` Liq) | Highest median wealth & Sharpe (`Shannon` Geo `3.92x`, Med `2.57x`; `ONS` Med `2.76x`; `DMN_LSTM19` Med `1.95x`; `1.5x Lev` Liq `28/196` at `0%` APY). |
 | **20y Unseen Bootstrap (`De-Meaned`, `0%` APY)** | **19.62x GeoMean** (`Buy_Hold` = `0.99x`) | vs. `Shannon` `12.27x`, `TSMOM` `4.18x`. **Known weakness:** stationary `Flat_OU_Chop` drops to `0.08x` vs. `Shannon` `2.04x`. |
 | **Liquidity Capacity (`ADV` Sqrt Impact, `0%` APY)** | **15.36x @ `$10M` BTC** (`+8.75 bps`) · **2.01x Med** All-49 @ `$10M` | Beats `Buy_Hold` (`13.92x`) up to `$10M` on BTC; Equities/ETF (`2.68x->2.56x`) scale cleanly, while illiquid Meme/CS2 fall to `1.01x` Med (`+40.3 bps`). |
-| **Compute Budget (Post-JIT Single-Thread)** | **1.153s** (BTC 974,857 bars) · **2.842s** (All-49, `58.0 ms/asset`) | 28% faster than rolling PyTorch `DMN_LSTM19` on All-49 (`3.940s`, `80.4 ms/asset`) and comparable to causal `HMM_Regime20` (`2.701s`). |
+| **Compute Budget (Post-JIT Single-Thread)** | **2.292s** (BTC 5m) · **0.205s** (BTC 1D: `24.92x` vs `DMN` `2.16x`) · **5.299s** (All-49) | `28.7%` faster than rolling PyTorch `DMN_LSTM19` on All-49 (`7.428s`, `151.6 ms/asset`; BTC 1D `0.376s`) and comparable to causal `HMM_Regime20` (`4.303s`). |
 
 ---
 
@@ -39,7 +39,7 @@ lean proofs/BEDROCK.lean
 
 # 2. Run causal engine & DCA verification tests
 python verify_warm_start_continuity.py
-pytest tests/test_bedrock_dca.py tests/test_grid_engine.py
+python -m unittest discover -s tests -v
 
 # 3. Reproduce SOTA (Classical + OLPS/HMM/DMN-LSTM) & Statistical Significance CSVs
 python run_sota_benchmarks.py
@@ -48,12 +48,15 @@ python run_sota_benchmarks.py
 python run_ablation_and_4era_audit.py
 python run_future_20yr_mc_test.py
 
-# 5. Regenerate publication PDF & PNG figures
+# 5. Reproduce compute runtime, 1D parity, & square-root ADV capacity audit
+python run_capacity_and_runtime_audit.py
+
+# 6. Regenerate publication PNG/PDF figures
 python generate_paper_figures.py
 ```
 
 ### Interactive Live Replay App
-Launch the local Web UI (`live_replay_ui/server.py` + `live_replay_ui/index.html`) to test daily DCA / cash-injection simulations across all 49 assets with strict $\mathcal{F}_{t-1}$ causality:
+Launch the local Streamlit Live Replay & Multi-Asset Allocator UI ([`bedrock_app.py`](bedrock_app.py)) to inspect causal walk-forward simulations across all 49 assets:
 ```powershell
-python live_replay_ui/server.py
+streamlit run bedrock_app.py
 ```
