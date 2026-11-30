@@ -1,5 +1,6 @@
 # BEDROCK
 
+**Author:** Le Quang Huy  
 **Bayesian Equilibrium, Dynamic-Regime, Oscillation-Harvesting, Cost-Aware Kelly** — a formally verified spot-safe capital allocation architecture paired with a four-topology ($P$, $1/P$, Mountain, Valley), zero-cash-APY, econometric benchmark across **11 baselines (1966–2020)** including modern Online Newton Step (`ONS_OLPS06`), causal Markov `HMM_Regime20`, and PyTorch Sharpe-loss `DMN_LSTM19`.
 
 - **Research Paper (LaTeX / PDF / Markdown):**

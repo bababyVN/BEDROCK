@@ -1,5 +1,6 @@
 # BEDROCK: A Formally Verified Spot-Safe Capital Allocation Architecture and Multi-Topology Benchmark Across Trend, Mean-Reversion, and Machine Learning Baselines
 
+> **Author:** Le Quang Huy  
 > **Code & Reproducibility:** [github.com/bababyVN/BEDROCK](https://github.com/bababyVN/BEDROCK)  
 > **Formal Risk & Algebraic Invariants:** [`proofs/BEDROCK.lean`](../proofs/BEDROCK.lean) (`Lean 4`, `0 sorry`)  
 > **Econometric Significance Tests:** [`stat_tests.py`](../stat_tests.py) (Ledoit–Wolf, PSR/DSR, Hansen SPA)
